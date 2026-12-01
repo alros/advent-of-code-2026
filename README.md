@@ -1,14 +1,18 @@
-# Advent of Code 2026
+# 🎄 Advent Of Code 2024 🎄
 
-I’ve been doing Advent of Code for fun for many years (for example, in [2022](https://github.com/alros/advent-of-code-2022), [2023](https://github.com/alros/advent-of-code-2023), and [2024](https://github.com/alros/advent-of-code-2024)). This year, I decided to try something different: solving it with esoteric languages and AI.
+![Stars](https://img.shields.io/badge/stars%20⭐-2-yellow)
+![Days Completed](https://img.shields.io/badge/days%20completed-1-green)
+![Days Partially Completed](https://img.shields.io/badge/days%20partially%20completed-0-silver)
 
-Using AI for a coding challenge **is** cheating, but I want to test my abilities with AI more than my coding skills. In particular, I want to show that it’s become pointless to hire developers based on an arbitrary number of years of experience with a specific language. We still need to hire for classic engineering skills (architecture, design, and the ability to validate results). We also need to start hiring for new engineering skills (using AI and agentic programming). But we can drop the “at least X years of experience with Y” requirement, because it's more or less useless now.
+I’ve been doing [Advent of Code](https://adventofcode.com) for fun for many years (for example, in [2022](https://github.com/alros/advent-of-code-2022), [2023](https://github.com/alros/advent-of-code-2023), and [2024](https://github.com/alros/advent-of-code-2024)). This year, I decided to try something different: solving it with esoteric languages and AI.
+
+Using AI for a coding challenge **IS** cheating, but I want to test my abilities with AI more than my coding skills. In particular, I want to show that it’s become pointless to hire developers based on an arbitrary number of years of experience with a specific language. We still need to hire for classic engineering skills (architecture, design, and the ability to validate results). We also need to start hiring for new engineering skills (using AI and agentic programming). But we can drop the “at least X years of experience with Y” requirement, because it's more or less useless now.
 
 Coding is simple today. Let’s focus on the other skills.
 
 In case that wasn’t clear, I have no idea how to program in the languages used in this repository. If you open the source code, you can easily see why.
 
-## December 1
+## December 1st
 
 Implemented in [Uiua](https://www.uiua.org/) -> [solution](./dec01-uiua)
 
