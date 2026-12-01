@@ -12,5 +12,5 @@ In case that wasn’t clear, I have no idea how to program in the languages used
 
 Implemented in [Uiua](https://www.uiua.org/) -> [solution](./dec01-uiua)
 
-![./dec01-uiua/part1.png]
+![part1.png](./dec01-uiua/part1.png)
 
