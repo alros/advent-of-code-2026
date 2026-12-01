@@ -1,7 +1,7 @@
 # Advent of Code 2026 — Day 1
 # Find the 3 most common ids and multiply them together.
 # 
-# Run from this folder:  uiua run main.ua
+# Run from this folder:  uiua run part1.ua
 # Expects the puzzle input in input.txt (one id per line).
 
 # Split text on newlines and parse each line as a number
