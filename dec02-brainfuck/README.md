@@ -1,9 +1,9 @@
 # December 2nd — Brainfuck
 
-`solution.bf` reads the robot program from stdin and prints the total distance.
+`part1.bf` reads the robot program from stdin and prints the total distance.
 
 ```sh
-python3 bf.py solution.bf < input.txt
+python3 bf.py part1.bf < input.txt
 ```
 
 Any interpreter works as long as it uses 8-bit wrapping cells and EOF reads as `0` or leaves the cell unchanged. Characters other than `roygbv` (e.g. newlines) are ignored. The decimal counter grows as needed, so the result has no fixed digit limit.
