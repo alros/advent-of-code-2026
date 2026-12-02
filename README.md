@@ -12,13 +12,17 @@ Coding is simple today. Let’s focus on the other skills.
 
 In case that wasn’t clear, I have no idea how to program in the languages used in this repository. If you open the source code, you can easily see why.
 
+- [December 1st](#december-1st) in Uiua.
+- [December 2nd](#december-2nd) in Brainfuck.
+
 ## December 1st
 
-Implemented in [Uiua](https://www.uiua.org/) -> [solution](./dec01-uiua)
+Implemented in [Uiua](https://www.uiua.org/) -> [solution](./dec01-uiua).
 
 ![part1.png](./dec01-uiua/part1.png)
 
 ## December 2nd
 
-Implemented in [Brainfuck](https://en.wikipedia.org/wiki/Brainfuck) -> [solution](./dec02-brainfuck)
+Implemented in [Brainfuck](https://en.wikipedia.org/wiki/Brainfuck) -> [solution](./dec02-brainfuck).
 
+To _keep it simple_, Claude first wrote [a minimal Brainfuck interpreter](dec02-brainfuck/bf.py), then used it to run its solutions 😅.
