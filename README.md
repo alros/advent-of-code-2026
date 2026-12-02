@@ -23,6 +23,6 @@ Implemented in [Uiua](https://www.uiua.org/) -> [solution](./dec01-uiua).
 
 ## December 2nd
 
-Implemented in [Brainfuck](https://en.wikipedia.org/wiki/Brainfuck) -> [solution](./dec02-brainfuck).
+Implemented in [Brainfuck](https://brainfuck.org/) -> [solution](./dec02-brainfuck).
 
 To _keep it simple_, Claude first wrote [a minimal Brainfuck interpreter](dec02-brainfuck/bf.py), then used it to run its solutions 😅.
