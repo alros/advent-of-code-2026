@@ -18,3 +18,7 @@ Implemented in [Uiua](https://www.uiua.org/) -> [solution](./dec01-uiua)
 
 ![part1.png](./dec01-uiua/part1.png)
 
+## December 2nd
+
+Implemented in [Brainfuck](https://en.wikipedia.org/wiki/Brainfuck) -> [solution](./dec02-brainfuck)
+
