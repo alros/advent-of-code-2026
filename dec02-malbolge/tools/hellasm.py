@@ -340,13 +340,26 @@ class Program:
             if a <= last_pre:
                 raise RuntimeError("fixed block at %d is below the program file end %d" % (a, last_pre))
             self._place(b, a, used, check=True)
-        for b in [b for b in floating if b.kind == "code"]:
+        def file_ok(b):
+            # cycles starting with Nop never fit into the program file (the
+            # loader only accepts the 8 instruction characters)
+            return all(any(find_cycle_value(p, c, True) is not None for p in range(94)) for c in b.cells)
+
+        late = [b for b in floating if b.kind == "code" and not file_ok(b)]
+        for b in [b for b in floating if b.kind == "code" and file_ok(b)]:
             # one reserved cell before the block: a jump to the block encrypts it
             a = code_lo + 1
             while not (free(a - 1, len(b.cells) + 1, code_lo, last_pre - 2) and self._cycles_ok(b, a)):
                 a += 1
                 if a > last_pre - 2:
                     raise MemoryError("code area too small")
+            self._place(b, a, used)
+        for b in late:
+            a = last_pre + 2
+            while not (free(a - 1, len(b.cells) + 1, last_pre + 1, MEM - 1) and self._cycles_ok(b, a)):
+                a += 1
+                if a >= MEM:
+                    raise RuntimeError("out of memory")
             self._place(b, a, used)
         for b in [b for b in floating if b.kind == "data"]:
             a = last_pre + 1
@@ -804,7 +817,8 @@ class InitGen:
         value) and the shortest variant is used."""
         assert pos > self.L
         best = None
-        for md in (1, 2, 3):
+        mds = (1, 2, 3) if self._new_destination_needed(pos) else (1,)
+        for md in mds:
             for mv in (1, 2, 3):
                 g = self.clone()
                 g._init_word(pos, value, md, mv)
@@ -915,7 +929,8 @@ def main():
 
     fixed = [eval_offset(b.offset) for b in prog.blocks if b.offset is not None]
     data_cells = sum(len(b.cells) for b in prog.blocks if b.kind == "data" and b.offset is None)
-    code_cells = sum(len(b.cells) + 1 for b in prog.blocks if b.kind == "code" and b.offset is None)
+    code_cells = sum(len(b.cells) + 1 for b in prog.blocks if b.kind == "code" and b.offset is None
+                     and not any(c[0] == "Nop" for c in b.cells))
     l_hi = (min(fixed) - 2) if fixed else MEM - data_cells - 200
 
     # 1. how wide must the code area (inside the program file) be?
@@ -929,12 +944,16 @@ def main():
             width = int(width * 1.3) + 10
     width += 188  # placement depends on the address mod 94: leave some slack
     # 2. generate with the largest possible file, then shrink the file
+    print("data cells %d, code cells %d, file end %d, code area %d" % (data_cells, code_cells, last_pre, width),
+          file=sys.stderr)
     code, length, img, file_cells = build(prog, last_pre, last_pre - 1 - width)
     if code is None:
         sys.exit("program too large: initialization needs %d cells, only %d available"
                  % (length, last_pre - 1 - width))
-    trial = next_valid(length + width + 60)
-    while trial < last_pre:
+    print("init code %d chars, shrinking the file" % length, file=sys.stderr)
+    # one attempt only: every build is slow
+    trial = next_valid(length + width + 400)
+    if trial < last_pre:
         try:
             res = build(prog, trial, trial - 1 - width)
         except MemoryError:
@@ -942,9 +961,7 @@ def main():
         if res[0] is not None:
             last_pre = trial
             code, length, img, file_cells = res
-            break
-        trial = next_valid(trial + 60)
-    build(prog, last_pre, last_pre - 1 - width)  # final allocation (for the map)
+    prog.allocate(last_pre - 1 - width, last_pre)  # final allocation (for the map)
 
     entry = prog.addr("ENTRY")
     mem, a, c, d = simulate_init(code, length - 1, 10 ** 7)
