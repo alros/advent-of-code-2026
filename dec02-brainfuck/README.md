@@ -1,5 +1,7 @@
 # December 2nd — Brainfuck
 
+## Part 1
+
 `part1.bf` reads the robot program from stdin and prints the total distance.
 
 ```sh
