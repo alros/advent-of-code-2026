@@ -1,7 +1,7 @@
 # 🎄 Advent Of Code 2024 🎄
 
-![Stars](https://img.shields.io/badge/stars%20⭐-2-yellow)
-![Days Completed](https://img.shields.io/badge/days%20completed-1-green)
+![Stars](https://img.shields.io/badge/stars%20⭐-4-yellow)
+![Days Completed](https://img.shields.io/badge/days%20completed-2-green)
 ![Days Partially Completed](https://img.shields.io/badge/days%20partially%20completed-0-silver)
 
 I’ve been doing [Advent of Code](https://adventofcode.com) for fun for many years (for example, in [2022](https://github.com/alros/advent-of-code-2022), [2023](https://github.com/alros/advent-of-code-2023), and [2024](https://github.com/alros/advent-of-code-2024)). This year, I decided to try something different: solving it with esoteric languages and AI.
