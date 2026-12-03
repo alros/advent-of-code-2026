@@ -45,16 +45,15 @@ A snippet of code
   >[->+>>++++++<<<]<]       r  k=0
   >[->+>+>+++++<<<]<]       o  k=1
   >[->+>+++>+++<<<]<]       g  k=3
-  >[->+>++++>++<<<]<        b  k=4
 ```
 
 ## December 2nd in Malbolge
 
-Implemented in [Malbolge](https://esolangs.org/wiki/Malbolge) -> [solution of part 1](.dec02-malbolge).
+Implemented in [Malbolge](https://esolangs.org/wiki/Malbolge) -> [solution](.dec02-malbolge).
 
 Malbolge may be the most difficult programming language in the world. Claude worked for about 24 hours, iterating multiple times on a code generator to find a possible solution that met all the language constraints (the worst was the memory limitation). Eventually, it worked.
 
-The [solution of part 1](./dec02-malbolge/solution.mb) consists of 393 lines like these
+The [solution of part 1](./dec02-malbolge/solution-part1.mb) consists of 393 lines like these
 
 ```malbolge
 bP&A@?>=<;:9876543210/.-,+*)('&%$T"!~}|;]yxwvutslUSRQ.yx+i)J9edFb4`_^]\yxwRQ)(TSRQ]m!G0KJIyxFvDa%_@?
@@ -63,6 +62,8 @@ y7xvuu,10/.-,+*)('&%$#"yb}|{zyxwvutmVqSohmOOjihafeHcEa`YAA\[ZYRW:U7SLKP3NMLK-I,G
 210/o-n+k)"!gg$#"!x}`{zyxZvYtsrqSoRmlkjLhKfedcEaD_^]\>Z=XWVU7S6QPON0LKDI,GFEDCBA#?"=};438y6543s1r/o-
 &%*k('&%e#d!~}|^z]xwvuWsVqponPlOjihgIeHcba`B^A\[ZY;W:UTSR4PI2MLKJ,,AFE(&B;:?"~<}{zz165v3s+*/pn,mk)jh
 ```
+
+It took about a day to solve part 1, then Claude "learned" how to do it, and described the process in a SKILL. Using the skill, [part 2](./dec02-malbolge/solution-part2.mb) took only 7 minutes!
 
 ## December 3rd
 
