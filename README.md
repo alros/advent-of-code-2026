@@ -21,7 +21,16 @@ In case that wasn’t clear, I have no idea how to program in the languages used
 
 Implemented in [Uiua](https://www.uiua.org/) -> [solution](./dec01-uiua).
 
-![part1.png](./dec01-uiua/part1.png)
+
+This is what the code looks like:
+```uiua
+Parse ← ⊜⋕⊸≠@\n
+Solve ← /×↙3⊏⍖⊃(°⊚⊛|◴)
+┌─╴test
+  ⍤"test failed" ≍186276 Solve Parse &fras "test.txt"
+└─╴
+&p Solve Parse &fras "input.txt"
+```
 
 ## December 2nd in Brainfuck
 
@@ -29,14 +38,44 @@ Implemented in [Brainfuck](https://brainfuck.org/) -> [solution](./dec02-brainfu
 
 To _keep it simple_, Claude first wrote [a minimal Brainfuck interpreter](dec02-brainfuck/bf.py), then used it to run its solutions 😅.
 
+A snippet of code
+```brainfuck
+  >[->+>++>++++<<<]<]       y  k=2
+  >[->+>+++++>+<<<]<]       v  k=5
+  >[->+>>++++++<<<]<]       r  k=0
+  >[->+>+>+++++<<<]<]       o  k=1
+  >[->+>+++>+++<<<]<]       g  k=3
+  >[->+>++++>++<<<]<        b  k=4
+```
+
 ## December 2nd in Malbolge
 
 Implemented in [Malbolge](https://esolangs.org/wiki/Malbolge) -> [solution of part 1](.dec02-malbolge).
 
 Malbolge may be the most difficult programming language in the world. Claude worked for about 24 hours, iterating multiple times on a code generator to find a possible solution that met all the language constraints (the worst was the memory limitation). Eventually, it worked.
 
+The [solution of part 1](./dec02-malbolge/solution.mb) consists of 393 lines like these
+
+```malbolge
+bP&A@?>=<;:9876543210/.-,+*)('&%$T"!~}|;]yxwvutslUSRQ.yx+i)J9edFb4`_^]\yxwRQ)(TSRQ]m!G0KJIyxFvDa%_@?
+"=<5:98765.-2+*/.-,+*)('&%$#"!~}|utyrqvutsrqjonmPkjihgfedc\DDYAA\>>Y;;V886L5322G//D,,G))>&&A##!7~5:{
+y7xvuu,10/.-,+*)('&%$#"yb}|{zyxwvutmVqSohmOOjihafeHcEa`YAA\[ZYRW:U7SLKP3NMLK-I,GFED&%%@?>=6;|9y70/4u
+210/o-n+k)"!gg$#"!x}`{zyxZvYtsrqSoRmlkjLhKfedcEaD_^]\>Z=XWVU7S6QPON0LKDI,GFEDCBA#?"=};438y6543s1r/o-
+&%*k('&%e#d!~}|^z]xwvuWsVqponPlOjihgIeHcba`B^A\[ZY;W:UTSR4PI2MLKJ,,AFE(&B;:?"~<}{zz165v3s+*/pn,mk)jh
+```
+
 ## December 3rd
 
 Implemented in [Cow](https://esolangs.org/wiki/COW) -> [solution](./dec03-cow).
 
 Again, Claude wrote a minimal interpreter, then coded a python script to generate the final code in Cow 🐮.
+
+The code looks like... this!
+
+```cow
+moO moO moO moO moO moO moO moO moO moO moO moO moO moO moO moO moO moO moO moO
+moO moO moO moO moO moO moO moO moO moO moO moO moO moO moO moO moO moO moO moO
+moO moO MoO MOO OOO mOo Moo MMM moO moO MMM MOO OOO mOo mOo mOo mOo mOo mOo mOo
+mOo mOo mOo mOo MoO moO moO moO moO moO moO moO MoO moO moO MOo MOo MOo MOo MOo
+MOo MOo MOo MOo MOo MMM moO moO moO MMM mOo mOo MoO moO moO MOO OOO mOo mOo MOo
+```
