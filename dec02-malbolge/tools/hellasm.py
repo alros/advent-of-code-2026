@@ -343,7 +343,9 @@ class Program:
         def file_ok(b):
             # cycles starting with Nop never fit into the program file (the
             # loader only accepts the 8 instruction characters)
-            return all(any(find_cycle_value(p, c, True) is not None for p in range(94)) for c in b.cells)
+            # (the whole block must fit at one common offset)
+            return any(all(find_cycle_value(p + k, c, True) is not None for k, c in enumerate(b.cells))
+                       for p in range(94))
 
         late = [b for b in floating if b.kind == "code" and not file_ok(b)]
         for b in [b for b in floating if b.kind == "code" and file_ok(b)]:
@@ -930,7 +932,7 @@ def main():
     fixed = [eval_offset(b.offset) for b in prog.blocks if b.offset is not None]
     data_cells = sum(len(b.cells) for b in prog.blocks if b.kind == "data" and b.offset is None)
     code_cells = sum(len(b.cells) + 1 for b in prog.blocks if b.kind == "code" and b.offset is None
-                     and not any(c[0] == "Nop" for c in b.cells))
+                     and not any(c[0] == "Nop" for c in b.cells))  # estimate only
     l_hi = (min(fixed) - 2) if fixed else MEM - data_cells - 200
 
     # 1. how wide must the code area (inside the program file) be?
@@ -942,6 +944,8 @@ def main():
             break
         except MemoryError:
             width = int(width * 1.3) + 10
+            if width > last_pre - len(INIT_BLOB):
+                sys.exit("internal error: code blocks do not fit into the program file")
     width += 188  # placement depends on the address mod 94: leave some slack
     # 2. generate with the largest possible file, then shrink the file
     print("data cells %d, code cells %d, file end %d, code area %d" % (data_cells, code_cells, last_pre, width),

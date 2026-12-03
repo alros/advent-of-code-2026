@@ -19,7 +19,7 @@
  *  - State is stored in xlat2 cycles (the self-modifying instruction cells):
  *      CYC6   a 6-cycle Nop/Nop/Nop/Nop/Nop/MovD = current waypoint
  *      Lk/Hk  a 2-cycle and a 5-cycle = decimal digit k of the total
- *             (value = 2*H + L), 7 digits
+ *             (value = 2*H + L), 6 digits (total < 1000000)
  *    Visiting a cycle with "CYC target" branches to target exactly when the
  *    cycle wraps around.
  *
@@ -168,14 +168,6 @@ H5:
 	Nop/Nop/Nop/Nop/MovD
 	Jmp
 
-L6:
-	Nop/MovD
-	Jmp
-
-H6:
-	Nop/Nop/Nop/Nop/MovD
-	Jmp
-
 // flags (Nop = clear, MovD = set)
 PRINTED:
 	Nop/MovD
@@ -245,9 +237,6 @@ PR5:
 	Nop/MovD
 	Jmp
 
-PR6:
-	Nop/MovD
-	Jmp
 
 
 .DATA
@@ -401,9 +390,7 @@ h3:	H3 l4 MOVED inc_done
 l4:	L4 h4 MOVED inc_done
 h4:	H4 l5 MOVED inc_done
 l5:	L5 h5 MOVED inc_done
-h5:	H5 l6 MOVED inc_done
-l6:	L6 h6 MOVED inc_done
-h6:	H6 overflow MOVED inc_done
+h5:	H5 overflow MOVED inc_done
 inc_done:
 	R_MOVED
 	// one step towards the target waypoint
@@ -434,16 +421,6 @@ overflow:
 // ---------------------------------------------------------------- output
 path_eof:
 	R_MV_EOF R_MOVED2 R_MOVED
-	R_PR6
-	L6 odd6 MOVED even6
-
-even6:
-	R_MOVED H6 q8 H6 q6 H6 q4 H6 q2 H6 q0
-
-odd6:
-	H6 q9 H6 q7 H6 q5 H6 q3 H6 q1
-
-after6:
 	R_PR5
 	L5 odd5 MOVED even5
 
@@ -569,7 +546,6 @@ pset:	R_PRINTED
 	MOVED prret
 prret:
 	R_MOVED
-	PR6 after6 R_PR6
 	PR5 after5 R_PR5
 	PR4 after4 R_PR4
 	PR3 after3 R_PR3
