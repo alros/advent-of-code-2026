@@ -13,7 +13,8 @@ Coding is simple today. Let’s focus on the other skills.
 In case that wasn’t clear, I have no idea how to program in the languages used in this repository. If you open the source code, you can easily see why.
 
 - [December 1st](#december-1st) in Uiua.
-- [December 2nd](#december-2nd) in Brainfuck.
+- [December 2nd](#december-2nd-in-brainfuck) in Brainfuck.
+- [December 2nd](#december-2nd-2-in-malbolge) in Malbolge.
 - [December 3rd](#december-3rd) in Cow.
 
 ## December 1st
@@ -22,11 +23,17 @@ Implemented in [Uiua](https://www.uiua.org/) -> [solution](./dec01-uiua).
 
 ![part1.png](./dec01-uiua/part1.png)
 
-## December 2nd
+## December 2nd in Brainfuck
 
 Implemented in [Brainfuck](https://brainfuck.org/) -> [solution](./dec02-brainfuck).
 
 To _keep it simple_, Claude first wrote [a minimal Brainfuck interpreter](dec02-brainfuck/bf.py), then used it to run its solutions 😅.
+
+## December 2nd in Malbolge
+
+Implemented in [Malbolge](https://esolangs.org/wiki/Malbolge) -> [solution of part 1](.dec02-malbolge).
+
+Malbolge may be the most difficult programming language in the world. Claude worked for about 24 hours, iterating multiple times on a code generator to find a possible solution that met all the language constraints (the worst was the memory limitation). Eventually, it worked.
 
 ## December 3rd
 
