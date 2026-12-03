@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Generates squares.cow, the COW program that counts the squares in a map.
+"""Generates squares-part1.cow, the COW program that counts the squares in a map.
 
 COW has no comments, macros or names, so the program is written here with a
 few helpers (move to a cell, loops, copy through the MMM register) and printed
 as pure moo code.
 
-Usage: python3 gen.py > squares.cow
+Usage: python3 gen-part1.py > squares-part1.cow
 
 Tape layout
   cells 0..15   globals: WP (row stride = width + 1), K (square size),

@@ -4,20 +4,20 @@ Counts the squares whose 4 corners are `#` in a map of `#` and `.`: axis aligned
 
 ## Files
 
-- `squares.cow`: the solution, pure moo code (COW has no comments)
-- `gen.py`: the generator that wrote `squares.cow`, with the memory layout and the algorithm documented
+- `squares-part1.cow`: the solution, pure moo code (COW has no comments)
+- `gen-part1.py`: the generator that wrote `squares-part1.cow`, with the memory layout and the algorithm documented
 - `cow.c`: a minimal COW interpreter
-- `reference.py`: plain Python solution, used only to check the COW one
-- `test.sh`: checks the part 1 puzzle examples in `examples/` (the expected count is in the file name) and random maps against `reference.py`
+- `reference-part1.py`: plain Python solution, used only to check the COW one
+- `test-part1.sh`: checks the part 1 puzzle examples in `examples-part1/` (the expected count is in the file name) and random maps against `reference-part1.py`
 
 ## Run
 
 ```sh
 cc -O2 -o cow cow.c
-./cow squares.cow < input.txt
+./cow squares-part1.cow < input.txt
 ```
 
-`python3 gen.py > squares.cow` regenerates the program. `sh test.sh` rebuilds everything and runs the tests (`RANDOM_TESTS=200 sh test.sh` runs more of them).
+`python3 gen-part1.py > squares-part1.cow` regenerates the program. `sh test-part1.sh` rebuilds everything and runs the tests (`RANDOM_TESTS=200 sh test-part1.sh` runs more of them).
 
 ## Interpreter
 
