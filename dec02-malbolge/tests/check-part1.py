@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare solution.mb (run by tools/malbolge) with a Python reference."""
+"""Compare solution-part1.mb (run by tools/malbolge) with a Python reference."""
 import os
 import random
 import subprocess
@@ -21,7 +21,7 @@ def reference(text):
 
 
 def run(text):
-    out = subprocess.run([os.path.join(ROOT, "tools", "malbolge"), os.path.join(ROOT, "solution.mb")],
+    out = subprocess.run([os.path.join(ROOT, "tools", "malbolge"), os.path.join(ROOT, "solution-part1.mb")],
                          input=text.encode(), capture_output=True, check=True)
     return out.stdout.decode()
 

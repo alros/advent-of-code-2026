@@ -1,0 +1,580 @@
+/*
+ * Advent of Code 2026, December 3, part 2 -- waypoint robot, rearranged.
+ * Written in HeLL (the Malbolge assembly language), assembled with
+ * tools/hellasm.py.  Built on solution-part1.hell: read that one first.
+ *
+ * Waypoints repeat as roygbvroygbv...; the robot starts on index 0 (r) and
+ * every letter moves it forward to the next waypoint with that letter.
+ * Part 2 rearranges the letters to maximise the distance.  The best order
+ * is always all r, then v, b, g, y, o; within a group every letter after
+ * the first costs exactly 6.
+ *
+ * How it works:
+ *
+ *  - Reading: SEEN_X (one flag per letter) remembers whether the letter was
+ *    already read.  A repeated letter adds 6 by running the part 1 counting
+ *    loop for one full turn of CYC6, which therefore always rests on r.
+ *    No letter counts are stored.
+ *
+ *  - End of input: walk once into each group that is present, in the order
+ *    r v b g y o, with the part 1 move (POSTt + pre/count/post).  The WALK
+ *    flag makes the move come back to the walk instead of reading input.
+ *
+ *  - Printing: digit k (value v) is moved into a scratch digit D (D = 9-v)
+ *    by incrementing digit k until it wraps, so a single printer serves all
+ *    six digits.  This, and resetting var with one crazy less, keeps the
+ *    program under the size limit (the file must end below the dispatch
+ *    table at 39285).
+ *
+ * Input dispatch, decimal counter and constants are as in part 1.
+ */
+
+.CODE
+
+MOVED:
+	MovD/Nop
+	Jmp
+
+MOVED2:
+	MovD/Nop
+	Jmp
+
+ROT:
+	Rot/Nop
+	Jmp
+
+CRAZY:
+	Opr/Nop
+	Jmp
+
+OUT:
+	Out/Nop
+	Jmp
+
+IN:
+	In/Nop
+	Jmp
+
+HALT:
+	Hlt
+
+// crazy on var: enter at the RNop so that Opr hits the cell after movd_var
+VCRZ:
+	RNop
+VCRZ_OP:
+	Opr/Nop
+	Jmp
+
+// dispatch entries (one MovD per possible input character)
+MV_R:
+	MovD/Nop
+	Jmp
+
+MV_O:
+	MovD/Nop
+	Jmp
+
+MV_Y:
+	MovD/Nop
+	Jmp
+
+MV_G:
+	MovD/Nop
+	Jmp
+
+MV_B:
+	MovD/Nop
+	Jmp
+
+MV_V:
+	MovD/Nop
+	Jmp
+
+MV_NL:
+	MovD/Nop
+	Jmp
+
+MV_EOF:
+	MovD/Nop
+	Jmp
+
+// current waypoint
+CYC6:
+	Nop/Nop/Nop/Nop/Nop/MovD
+	Jmp
+
+// decimal digits of the total distance: digit = 2*H + L
+L0:
+	Nop/MovD
+	Jmp
+
+H0:
+	Nop/Nop/Nop/Nop/MovD
+	Jmp
+
+L1:
+	Nop/MovD
+	Jmp
+
+H1:
+	Nop/Nop/Nop/Nop/MovD
+	Jmp
+
+L2:
+	Nop/MovD
+	Jmp
+
+H2:
+	Nop/Nop/Nop/Nop/MovD
+	Jmp
+
+L3:
+	Nop/MovD
+	Jmp
+
+H3:
+	Nop/Nop/Nop/Nop/MovD
+	Jmp
+
+L4:
+	Nop/MovD
+	Jmp
+
+H4:
+	Nop/Nop/Nop/Nop/MovD
+	Jmp
+
+L5:
+	Nop/MovD
+	Jmp
+
+H5:
+	Nop/Nop/Nop/Nop/MovD
+	Jmp
+
+// flags (Nop = clear, MovD = set)
+PRINTED:
+	Nop/MovD
+	Jmp
+
+RET1:
+	Nop/MovD
+	Jmp
+
+RET3:
+	Nop/MovD
+	Jmp
+
+RET4:
+	Nop/MovD
+	Jmp
+
+POST0:
+	Nop/MovD
+	Jmp
+
+POST1:
+	Nop/MovD
+	Jmp
+
+POST2:
+	Nop/MovD
+	Jmp
+
+POST3:
+	Nop/MovD
+	Jmp
+
+POST4:
+	Nop/MovD
+	Jmp
+
+POST5:
+	Nop/MovD
+	Jmp
+
+PR0:
+	Nop/MovD
+	Jmp
+
+PR1:
+	Nop/MovD
+	Jmp
+
+PR2:
+	Nop/MovD
+	Jmp
+
+PR3:
+	Nop/MovD
+	Jmp
+
+PR4:
+	Nop/MovD
+	Jmp
+
+PR5:
+	Nop/MovD
+	Jmp
+
+// scratch digit used by the printer: value = 2*HD + LD
+LD:
+	Nop/MovD
+	Jmp
+
+HD:
+	Nop/Nop/Nop/Nop/MovD
+	Jmp
+
+SEEN_R:
+	Nop/MovD
+	Jmp
+
+SEEN_O:
+	Nop/MovD
+	Jmp
+
+SEEN_Y:
+	Nop/MovD
+	Jmp
+
+SEEN_G:
+	Nop/MovD
+	Jmp
+
+SEEN_B:
+	Nop/MovD
+	Jmp
+
+SEEN_V:
+	Nop/MovD
+	Jmp
+
+WALK:
+	Nop/MovD
+	Jmp
+
+
+
+
+.DATA
+
+// ---------------------------------------------------------------- var
+// "MOVED crz_var" crazies the A register into var and returns via RETn,
+// "MOVED movd_var" moves the D register to the address stored in var.
+crz_var:
+	VCRZ
+movd_var:
+	MOVED2
+var:
+	0t2111121111
+	RET1 ret1 R_RET1
+	RET3 ret3 R_RET3
+	RET4 ret4
+
+// ---------------------------------------------------------------- main loop
+{
+reset:
+	R_MOVED
+	// var := K.  A still holds var = crz(ch, K) (nothing touched A since).
+	// crz(var, var) has a 1 wherever var has 0 or 2, in particular on the two
+	// trits where K is 2 (for every input char those trits of var are 2)
+	R_RET3
+	MOVED crz_var
+ret3:
+	R_VCRZ_OP R_MOVED
+	ROT C1 R_ROT CRAZY 0t2000020000 R_CRAZY
+	R_RET4
+	MOVED crz_var
+ret4:
+	R_VCRZ_OP R_MOVED
+
+ENTRY:
+	// read a character and crazy it into var
+	IN ? R_IN
+	R_RET1
+	MOVED crz_var
+ret1:
+	R_VCRZ_OP R_MOVED
+	// dispatch on var
+	MOVED movd_var
+}
+
+// ---------------------------------------------------------------- dispatch table
+@49249
+entry_y:
+	MV_Y path_y
+
+@49252
+entry_v:
+	MV_V path_v
+
+@49259
+entry_o:
+	MV_O path_o
+
+@49265
+entry_r:
+	MV_R path_r
+
+@49276
+entry_cr:
+	MV_NL path_nl
+
+@49279
+entry_nl:
+	MV_NL path_nl
+
+@49284
+entry_b:
+	MV_B path_b
+
+@49294
+entry_g:
+	MV_G path_g
+
+@39285
+entry_eof:
+	MV_EOF path_eof
+
+// ---------------------------------------------------------------- letters
+// Reading phase: CYC6 always rests on waypoint 0 (r).
+// First letter of a group: just set SEEN_X.  Every further letter of the
+// group costs exactly 6: one full turn of CYC6 through the counting loop
+// (POST0 set, so CYC6 ends on waypoint 0 again).
+path_r:
+	R_MV_R R_MOVED2 R_MOVED
+	SEEN_R seen_r MOVED reset
+seen_r:
+	R_SEEN_R
+	R_POST0
+	MOVED count
+
+path_o:
+	R_MV_O R_MOVED2 R_MOVED
+	SEEN_O seen_o MOVED reset
+seen_o:
+	R_SEEN_O
+	R_POST0
+	MOVED count
+
+path_y:
+	R_MV_Y R_MOVED2 R_MOVED
+	SEEN_Y seen_y MOVED reset
+seen_y:
+	R_SEEN_Y
+	R_POST0
+	MOVED count
+
+path_g:
+	R_MV_G R_MOVED2 R_MOVED
+	SEEN_G seen_g MOVED reset
+seen_g:
+	R_SEEN_G
+	R_POST0
+	MOVED count
+
+path_b:
+	R_MV_B R_MOVED2 R_MOVED
+	SEEN_B seen_b MOVED reset
+seen_b:
+	R_SEEN_B
+	R_POST0
+	MOVED count
+
+path_v:
+	R_MV_V R_MOVED2 R_MOVED
+	SEEN_V seen_v MOVED reset
+seen_v:
+	R_SEEN_V
+	R_POST0
+	MOVED count
+
+path_nl:
+	R_MV_NL R_MOVED2 R_MOVED
+	MOVED reset
+
+{
+pre5:	R_CYC6
+pre4:	R_CYC6
+pre3:	R_CYC6
+pre2:	R_CYC6
+pre1:	R_CYC6
+	R_MOVED
+	MOVED count
+}
+
+// ---------------------------------------------------------------- counting loop
+{
+count:
+	R_MOVED
+	// total := total + 1
+	L0 h0 MOVED inc_done
+h0:	H0 l1 MOVED inc_done
+l1:	L1 h1 MOVED inc_done
+h1:	H1 l2 MOVED inc_done
+l2:	L2 h2 MOVED inc_done
+h2:	H2 l3 MOVED inc_done
+l3:	L3 h3 MOVED inc_done
+h3:	H3 l4 MOVED inc_done
+l4:	L4 h4 MOVED inc_done
+h4:	H4 l5 MOVED inc_done
+l5:	L5 h5 MOVED inc_done
+h5:	H5 overflow MOVED inc_done
+inc_done:
+	R_MOVED
+	// one step towards the target waypoint
+	CYC6 loop_done MOVED count
+}
+
+// arrived: advance CYC6 by t, so that it holds the waypoint index again
+loop_done:
+	POST0 post0 R_POST0
+	POST1 post1 R_POST1
+	POST2 post2 R_POST2
+	POST3 post3 R_POST3
+	POST4 post4 R_POST4
+	POST5 post5
+
+{
+post5:	R_CYC6
+post4:	R_CYC6
+post3:	R_CYC6
+post2:	R_CYC6
+post1:	R_CYC6
+post0:	MOVED moved
+}
+
+// after a move: back to reading, or (WALK set) to the next group of the walk
+{
+moved:
+	R_MOVED
+	WALK walk R_WALK
+	MOVED reset
+}
+
+overflow:
+	HALT
+
+// ---------------------------------------------------------------- output
+// End of input: walk once into every group that is present, in the order
+// r v b g y o, with the part 1 move.  Testing SEEN_X clears it, so after
+// each move the walk restarts from the top and skips the groups already done.
+{
+path_eof:
+	R_MV_EOF R_MOVED2 R_MOVED
+walk:
+	R_WALK
+	SEEN_R do_r R_SEEN_R
+	SEEN_V do_v R_SEEN_V
+	SEEN_B do_b R_SEEN_B
+	SEEN_G do_g R_SEEN_G
+	SEEN_Y do_y R_SEEN_Y
+	SEEN_O do_o R_SEEN_O
+	MOVED out_start
+}
+
+do_r:	R_POST0 MOVED count
+do_v:	R_POST5 MOVED pre1
+do_b:	R_POST4 MOVED pre2
+do_g:	R_POST3 MOVED pre3
+do_y:	R_POST2 MOVED pre4
+do_o:	R_POST1 MOVED pre5
+
+// ---------------------------------------------------------------- output
+// Digit k (value v) is moved into the scratch digit D: increment digit k
+// until it wraps, incrementing D on every step but the last, so D = 9 - v.
+// Then one shared printer prints D.  PRk = "working on digit k".
+{
+out_start:
+	R_MOVED
+x5:	R_PR5 L5 xh5 MOVED incd
+}
+xh5:	H5 pd MOVED incd
+x4:	R_PR4 L4 xh4 MOVED incd
+xh4:	H4 pd MOVED incd
+x3:	R_PR3 L3 xh3 MOVED incd
+xh3:	H3 pd MOVED incd
+x2:	R_PR2 L2 xh2 MOVED incd
+xh2:	H2 pd MOVED incd
+x1:	R_PR1 L1 xh1 MOVED incd
+xh1:	H1 pd MOVED incd
+{
+x0pre:
+	// the last digit is always printed: set PRINTED
+	PRINTED y0 R_PRINTED
+y0:	R_PRINTED
+x0:	R_PR0 L0 xh0 MOVED incd
+}
+xh0:	H0 pd MOVED incd
+
+{
+incd:
+	R_MOVED
+	LD dh MOVED xret
+dh:	HD overflow MOVED xret
+}
+
+{
+xret:
+	R_MOVED
+	PR5 x5 R_PR5
+	PR4 x4 R_PR4
+	PR3 x3 R_PR3
+	PR2 x2 R_PR2
+	PR1 x1 R_PR1
+	PR0 x0
+}
+
+// print D (= 9 - v); this also resets D to 0
+{
+pd:
+	ROT C0 R_ROT
+	LD odd MOVED even
+}
+even:
+	R_MOVED R_LD HD q1 HD q3 HD q5 HD q7 HD q9
+odd:
+	HD q0 HD q2 HD q4 HD q6 HD q8
+
+// qN loads the character N into A (A = C0 here; print restores CRAZY) and prints it (zero only
+// after a non-zero digit)
+{
+q0:
+	PRINTED z0 R_PRINTED
+	MOVED prret
+z0:	R_PRINTED
+	CRAZY 31792 // 0
+	MOVED print
+}
+q1:	CRAZY 51505 MOVED print
+q2:	CRAZY 55858 MOVED print
+q3:	CRAZY 49459 MOVED print
+q4:	CRAZY 49972 MOVED print
+q5:	CRAZY 55861 MOVED print
+q6:	CRAZY 30262 MOVED print
+q7:	CRAZY 49207 MOVED print
+q8:	CRAZY 58936 MOVED print
+q9:	CRAZY 36409 MOVED print
+
+{
+print:
+	R_MOVED R_CRAZY
+	// set PRINTED
+	PRINTED pset R_PRINTED
+pset:	R_PRINTED
+	OUT ? R_OUT
+	MOVED prret
+prret:
+	R_MOVED
+	PR5 x4 R_PR5
+	PR4 x3 R_PR4
+	PR3 x2 R_PR3
+	PR2 x1 R_PR2
+	PR1 x0pre R_PR1
+	PR0 fin
+}
+
+fin:
+	ROT C0 R_ROT CRAZY 52234 R_CRAZY OUT ? R_OUT // newline
+	HALT

@@ -12,8 +12,8 @@ Lutter for LMAO) and assemble it with the toolchain from December 2. Reuse it, d
 |------|---------|
 | `dec02-malbolge/tools/hellasm.py` | HeLL → Malbolge assembler (GPLv3, port of LMAO's init generator) |
 | `dec02-malbolge/tools/malbolge.c` | strict reference-semantics interpreter (`-s` prints step count) |
-| `dec02-malbolge/solution.hell` | complete, commented example program (input dispatch, loops, decimal counter, printing) |
-| `dec02-malbolge/tests/check.py` | pattern for a randomized check against a Python reference |
+| `dec02-malbolge/solution-part1.hell`, `solution-part2.hell` | complete, commented example program (input dispatch, loops, decimal counter, printing) |
+| `dec02-malbolge/tests/check-part1.py` | pattern for a randomized check against a Python reference |
 
 ## Workflow
 
@@ -40,6 +40,13 @@ Lutter for LMAO) and assemble it with the toolchain from December 2. Reuse it, d
   which caps the file length. Choose constants so fixed addresses are high (~39k+).
 - To shrink: fewer digits/flags, share routines (one print tail, ladders of `R_CYC`
   instead of per-case copies), fewer `RETn` call sites.
+- With crazy-based dispatch the EOF entry and the letter entries can't both land in the
+  top third of memory, so the file end is capped at ≈39,365 chars (≈440–470 data cells).
+  Tricks that saved ~140 cells in dec02 part 2 (`solution-part2.hell`): one shared
+  decimal printer (move digit k into a scratch digit D = 9−v by incrementing k until it
+  wraps); hoist `ROT C0` and `R_CRAZY` out of the per-character `qN` routines; reset var
+  with `crz(A, var)` when A still holds var; a clear flag tested with `F t MOVED x`
+  becomes set on the fall-through path; dispatch entries can share one `MV_X` cell.
 
 ## Malbolge facts
 
