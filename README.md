@@ -14,6 +14,7 @@ In case that wasn’t clear, I have no idea how to program in the languages used
 
 - [December 1st](#december-1st) in Uiua.
 - [December 2nd](#december-2nd) in Brainfuck.
+- [December 3rd](#december-3rd) in Cow.
 
 ## December 1st
 
@@ -26,3 +27,9 @@ Implemented in [Uiua](https://www.uiua.org/) -> [solution](./dec01-uiua).
 Implemented in [Brainfuck](https://brainfuck.org/) -> [solution](./dec02-brainfuck).
 
 To _keep it simple_, Claude first wrote [a minimal Brainfuck interpreter](dec02-brainfuck/bf.py), then used it to run its solutions 😅.
+
+## December 3rd
+
+Implemented in [Cow](https://esolangs.org/wiki/COW) -> [solution](./dec03-cow).
+
+Again, Claude wrote a minimal interpreter, then coded a python script to generate the final code in Cow 🐮.
