@@ -1,7 +1,7 @@
 # 🎄 Advent Of Code 2024 🎄
 
-![Stars](https://img.shields.io/badge/stars%20⭐-6-yellow)
-![Days Completed](https://img.shields.io/badge/days%20completed-3-green)
+![Stars](https://img.shields.io/badge/stars%20⭐-8-yellow)
+![Days Completed](https://img.shields.io/badge/days%20completed-4-green)
 ![Days Partially Completed](https://img.shields.io/badge/days%20partially%20completed-0-silver)
 
 I’ve been doing [Advent of Code](https://adventofcode.com) for fun for many years (for example, in [2022](https://github.com/alros/advent-of-code-2022), [2023](https://github.com/alros/advent-of-code-2023), and [2024](https://github.com/alros/advent-of-code-2024)). This year, I decided to try something different: solving it with esoteric languages and AI.
@@ -16,6 +16,7 @@ In case that wasn’t clear, I have no idea how to program in the languages used
 - [December 2nd](#december-2nd-in-brainfuck) in Brainfuck.
 - [December 2nd](#december-2nd-2-in-malbolge) in Malbolge.
 - [December 3rd](#december-3rd) in Cow.
+- [December 4th](#december-4th) in LOLCODE.
 
 ## December 1st
 
@@ -79,4 +80,20 @@ moO moO moO moO moO moO moO moO moO moO moO moO moO moO moO moO moO moO moO moO
 moO moO MoO MOO OOO mOo Moo MMM moO moO MMM MOO OOO mOo mOo mOo mOo mOo mOo mOo
 mOo mOo mOo mOo MoO moO moO moO moO moO moO moO MoO moO moO MOo MOo MOo MOo MOo
 MOo MOo MOo MOo MOo MMM moO moO moO MMM mOo mOo MoO moO moO MOO OOO mOo mOo MOo
+```
+
+## December 4th
+
+Implemented in [LOLCODE](https://lolcode.org/) -> [solution](./dec04-lolcode)
+
+At this point I'm not even surprised anymore!
+
+This is what that nonsense looks like:
+
+```lolcode
+HAI 1.3
+  BTW DAY 4 PART 1: HOW SHORT CAN EACH KOLOR KODE BE?
+  BTW A KODE FITZ A PERJOD p WEN ALL TEH LETTRZ AT i, i+p, i+2p... AGREE
+  BTW (? IZ A JOKR AN AGREEZ WIF EVRYTHIN). TEH ANSWR IZ TEH SMALLEST p.
+  CAN HAS STRING?
 ```
