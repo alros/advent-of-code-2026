@@ -12,11 +12,10 @@ Coding is simple today. Let’s focus on the other skills.
 
 In case that wasn’t clear, I have no idea how to program in the languages used in this repository. If you open the source code, you can easily see why.
 
-- [December 1st](#december-1st) in Uiua.
-- [December 2nd](#december-2nd-in-brainfuck) in Brainfuck.
-- [December 2nd](#december-2nd-2-in-malbolge) in Malbolge.
-- [December 3rd](#december-3rd) in Cow.
-- [December 4th](#december-4th) in LOLCODE.
+- December 1st [in Uiua](#december-1st).
+- December 2nd [in Brainfuck](#december-2nd-in-brainfuck) and also [in Malbolge](#december-2nd-in-malbolge).
+- December 3rd [in Cow](#december-3rd).
+- December 4th [in LOLCODE](#december-4th).
 
 ## December 1st
 
