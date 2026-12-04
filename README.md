@@ -86,7 +86,7 @@ MOo MOo MOo MOo MOo MMM moO moO moO MMM mOo mOo MoO moO moO MOO OOO mOo mOo MOo
 
 Implemented in [LOLCODE](https://lolcode.org/) -> [solution](./dec04-lolcode)
 
-At this point I'm not even surprised anymore!
+A funny aspect is that Claude found a limitation in the standard LOLCODE interpreter available in Homebrew (v1.2) and built an extended interpreter based on the future specs (1.3). Without this trick, there could be no solution for this problem.
 
 This is what that nonsense looks like:
 
