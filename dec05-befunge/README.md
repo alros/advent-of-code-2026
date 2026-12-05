@@ -27,3 +27,20 @@ Idea:
   stored as `-(d+1)`, because empty fungespace cells are spaces (32); every new value is added to the sum.
 
 Assumption: the display is a number, so leading zeros vanish (`10` with `[1->0]` becomes `0`).
+
+## Part 2
+
+- `solution-part2.bf` — same parser and buttons; `reference-part2.py` / `test-part2.sh` / `examples-part2/` as above.
+
+```sh
+./befunge solution-part2.bf < input.txt
+./test-part2.sh
+```
+
+With at most 4 digits there are only 10000 states, so it is a graph search from `0`:
+
+- the Befunge stack itself is the worklist (DFS), with `-1` at the bottom as the "empty" sentinel;
+- after each button, a result above 9999 is replaced by the current state (`e + (e>9999)*(cur-e)`),
+  which is already visited, so "no effect" needs no extra branch;
+- a 100x100 visited table lives in fungespace (rows 200–299); each newly reached value is marked,
+  added to the sum and left on the stack to be expanded later.
