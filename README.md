@@ -16,6 +16,7 @@ In case that wasn’t clear, I have no idea how to program in the languages used
 - December 2nd [in Brainfuck](#december-2nd-in-brainfuck) and also [in Malbolge](#december-2nd-in-malbolge).
 - December 3rd [in Cow](#december-3rd).
 - December 4th [in LOLCODE](#december-4th).
+- December 5th [in Befunge](#december-5th).
 
 ## December 1st
 
@@ -96,3 +97,11 @@ HAI 1.3
   BTW (? IZ A JOKR AN AGREEZ WIF EVRYTHIN). TEH ANSWR IZ TEH SMALLEST p.
   CAN HAS STRING?
 ```
+
+## December 5th
+
+Implemented in [Befunge](https://codeberg.org/catseye/Befunge-93) -> [solution](./dec05-befunge)
+
+Claude spent 8m 19s for part 1, including the time to code a Befunge interpreter, plus 4m 28s for part 2.
+
+Befunge is based on a two-dimensional grid of cells containing the instructions, with the pointer moving throught it and changing direction based on some conditions.
