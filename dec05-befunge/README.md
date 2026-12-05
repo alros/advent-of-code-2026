@@ -44,3 +44,19 @@ With at most 4 digits there are only 10000 states, so it is a graph search from 
   which is already visited, so "no effect" needs no extra branch;
 - a 100x100 visited table lives in fungespace (rows 200–299); each newly reached value is marked,
   added to the sum and left on the stack to be expanded later.
+
+## Animation
+
+![part 1 running on the example](animation-part1.gif)
+
+`animation-part1.gif` shows `solution-part1.bf` running on the example (431,690 instructions).
+The first 120 steps get one frame each, then the frames speed up to the end; the current
+instruction is outlined in cyan and the cells run since the last frames fade from orange.
+The header shows the display, the buttons of the current combination and the running sum.
+
+Regenerate (needs Pillow, plus gifsicle to shrink it):
+
+```sh
+python3 animate-part1.py examples-part1/4268.txt animation-part1.gif
+gifsicle -O3 --lossy=40 --colors 16 animation-part1.gif -o animation-part1.gif
+```
