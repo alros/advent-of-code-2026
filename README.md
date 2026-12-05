@@ -106,4 +106,4 @@ Claude spent 8m 19s for part 1, including the time to code a Befunge interpreter
 
 Befunge is based on a two-dimensional grid of cells containing the instructions, with the pointer moving throught it and changing direction based on some conditions. This is what the example looks like when the code processes it in part 1.
 
-![animation of befunge code](./dec05/befunge/animation-part1.gif)
+![animation of befunge code](./dec05-befunge/animation-part1.gif)
