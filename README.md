@@ -1,7 +1,7 @@
 # 🎄 Advent Of Code 2024 🎄
 
-![Stars](https://img.shields.io/badge/stars%20⭐-8-yellow)
-![Days Completed](https://img.shields.io/badge/days%20completed-4-green)
+![Stars](https://img.shields.io/badge/stars%20⭐-12-yellow)
+![Days Completed](https://img.shields.io/badge/days%20completed-6-green)
 ![Days Partially Completed](https://img.shields.io/badge/days%20partially%20completed-0-silver)
 
 I’ve been doing [Advent of Code](https://adventofcode.com) for fun for many years (for example, in [2022](https://github.com/alros/advent-of-code-2022), [2023](https://github.com/alros/advent-of-code-2023), and [2024](https://github.com/alros/advent-of-code-2024)). This year, I decided to try something different: solving it with esoteric languages and AI.
@@ -17,6 +17,7 @@ In case that wasn’t clear, I have no idea how to program in the languages used
 - December 3rd [in Cow](#december-3rd).
 - December 4th [in LOLCODE](#december-4th).
 - December 5th [in Befunge](#december-5th).
+- December 6th [in Whitespace](#december-6th).
 
 ## December 1st
 
@@ -107,3 +108,13 @@ Claude spent 8m 19s for part 1, including the time to code a Befunge interpreter
 Befunge is based on a two-dimensional grid of cells containing the instructions, with the pointer moving throught it and changing direction based on some conditions. This is what the example looks like when the code processes it in part 1.
 
 ![animation of befunge code](./dec05-befunge/animation-part1.gif)
+
+## December 6th
+
+Implemented in [Whitespace](https://esolangs.org/wiki/Whitespace) -> [solution](./dec06-whitespace)
+
+Another easy run. The [README](./dec06-whitespace/README.md) explains how Claude wrote the solution technically (it created an interpreter and a compiler) and what logic was followed (the algorithm).
+
+I asked Claude to generate a code-to-png function to see what the code looks like in [part 1](./dec06-whitespace/solution-part1.png) and [part 2](./dec06-whitespace/solution-part2.png).
+
+![snipped of code](./dec06-whitespace/highlight-preview.png)
