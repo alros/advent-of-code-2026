@@ -26,10 +26,13 @@ OPS = {
 }
 
 
-def parse(src):
+def parse(src, spans=None):
+    """Return (prog, labels).  If `spans` is a list, append (name, start, end)
+    for every instruction, as indices into the space/tab/LF-only code."""
     code = "".join(c for c in src if c in " \t\n")
     prog, labels, i = [], {}, 0
     while i < len(code):
+        start = i
         for k in (1, 2, 3, 4):
             if code[i:i + k] in OPS:
                 name, kind = OPS[code[i:i + k]]
@@ -54,6 +57,8 @@ def parse(src):
                 raise SyntaxError(f"duplicate label {arg!r}")
             labels[arg] = len(prog)
         prog.append((name, arg))
+        if spans is not None:
+            spans.append((name, start, i))
     return prog, labels
 
 
@@ -107,10 +112,26 @@ def run(prog, labels, inp, out):
 
 
 def main():
-    if len(sys.argv) != 2:
-        sys.exit("usage: ws.py program.ws < input")
-    with open(sys.argv[1], encoding="latin-1") as f:
-        prog, labels = parse(f.read())
+    import argparse
+    ap = argparse.ArgumentParser(description="Whitespace interpreter")
+    ap.add_argument("program")
+    ap.add_argument("--highlight-to-png", metavar="OUT.png", nargs="?", const="",
+                    help="instead of running, draw the program as a PNG "
+                         "(spaces light red, tabs light blue, instructions outlined); "
+                         "default file: the program name with .png")
+    args = ap.parse_args()
+    with open(args.program, encoding="latin-1") as f:
+        src = f.read()
+    if args.highlight_to_png is not None:
+        import os
+        import wshighlight
+        out = args.highlight_to_png or os.path.splitext(args.program)[0] + ".png"
+        spans = []
+        parse(src, spans)
+        wshighlight.render(src, spans, out)
+        print(f"wrote {out} ({len(spans)} instructions)", file=sys.stderr)
+        return
+    prog, labels = parse(src)
     run(prog, labels, sys.stdin, sys.stdout)
     sys.stdout.flush()
 

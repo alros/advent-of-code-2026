@@ -34,6 +34,25 @@ Idea (onion peeling):
 
 Assumption: each connection is listed once (if both `1-2` and `2-1` appeared, degrees would be double-counted).
 
+## Seeing the invisible code
+
+`ws.py --highlight-to-png [OUT.png]` draws a program instead of running it (default output file:
+the program name with `.png`; `wshighlight.py` does the drawing, with no dependencies):
+
+- spaces are light red, tabs light blue and drawn 5 spaces wide, linefeeds are grey cells at the end of the line;
+- every instruction is outlined in the colour of its kind (legend at the bottom); an instruction that
+  crosses a linefeed gets an outline on each line.
+
+```sh
+python3 ws.py solution-part1.ws --highlight-to-png     # -> solution-part1.png
+```
+
+The first 30 instructions of part 1 (reading the first character and comparing it with `-1`, `-`, `,`, `\n`…):
+
+![highlighted whitespace](./highlight-preview.png)
+
+Full programs: [part 1](./solution-part1.png), [part 2](./solution-part2.png).
+
 ## Part 2
 
 Nodes `1`, `2` and `3` have known coordinates; print the coordinates of another node.
