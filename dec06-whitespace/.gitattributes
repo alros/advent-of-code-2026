@@ -1,0 +1,3 @@
+# keep exact bytes: whitespace program and the CRLF test input
+*.ws -text
+examples-part1/example-crlf-6.txt -text

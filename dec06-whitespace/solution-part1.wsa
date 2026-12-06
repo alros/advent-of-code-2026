@@ -1,0 +1,441 @@
+; Day 6 part 1 in Whitespace (assembly source; `python3 wsasm.py` -> solution-part1.ws)
+;
+; Find the middle node of an N x N grid given as "<id>-<id>,<id>,...".
+; Onion peeling: the outer ring is exactly the set of nodes with degree < 4.
+; Repeatedly compute degrees among alive nodes and remove every node with
+; degree < 4, until one node is left.  A round that would remove every node
+; is not applied (survivors are printed instead).
+; The node list and the edge list are compacted every round, so each round
+; only touches what is still alive.
+;
+; Heap layout
+;   0  readc buffer        1  current number     2  source id
+;   3  edge count E        4  alive node count N 5  write index j
+;   6  loop index i        7  "inside a number"  8  removals this round
+;   9  tmp
+;   EDGES + 2k, EDGES + 2k + 1   : endpoints of edge k (k < E)
+;   LIST + k                     : alive node ids (k < N)
+;   NODES + 2*id                 : ALIVE[id]
+;   NODES + 2*id + 1             : DEG[id]
+
+.equ BUF 0
+.equ CUR 1
+.equ SRC 2
+.equ E 3
+.equ N 4
+.equ J 5
+.equ I 6
+.equ INNUM 7
+.equ REM 8
+.equ TMP 9
+.equ EDGES 16
+.equ LIST 500000000
+.equ NODES 1000000000
+.equ DEGS 1000000001
+
+; ---------------------------------------------------------------- parsing
+read:
+    push BUF
+    readc
+    push BUF
+    load                ; [c]
+    dup
+    push 1
+    add
+    jz at_eof           ; c == -1
+    dup
+    push 45
+    sub
+    jz at_dash          ; '-'
+    dup
+    push 44
+    sub
+    jz at_sep           ; ','
+    dup
+    push 10
+    sub
+    jz at_sep           ; '\n'
+    dup
+    push 48
+    sub
+    jn skip             ; c < '0'
+    dup
+    push 57
+    swap
+    sub
+    jn skip             ; c > '9'
+    push 48             ; digit: CUR = CUR*10 + (c-48)
+    sub
+    push TMP
+    swap
+    store
+    push CUR
+    push CUR
+    load
+    push 10
+    mul
+    push TMP
+    load
+    add
+    store
+    push INNUM
+    push 1
+    store
+    jmp read
+
+skip:                   ; ignore '\r', spaces, ...
+    drop
+    jmp read
+
+at_dash:
+    drop
+    push SRC
+    push CUR
+    load
+    store
+    call reset_num
+    jmp read
+
+at_sep:
+    drop
+    push INNUM
+    load
+    jz read             ; blank line / nothing pending
+    call add_edge
+    call reset_num
+    jmp read
+
+at_eof:
+    drop
+    push INNUM
+    load
+    jz peel
+    call add_edge       ; last line without trailing newline
+    jmp peel
+
+reset_num:
+    push CUR
+    push 0
+    store
+    push INNUM
+    push 0
+    store
+    ret
+
+; store edge (SRC, CUR) and mark both endpoints alive
+add_edge:
+    push E
+    load
+    push 2
+    mul
+    push EDGES
+    add                 ; [addr]
+    dup
+    push SRC
+    load
+    store               ; [addr]
+    push 1
+    add
+    push CUR
+    load
+    store               ; []
+    push E
+    push E
+    load
+    push 1
+    add
+    store
+    push SRC
+    load
+    call mark
+    push CUR
+    load
+    call mark
+    ret
+
+; [id] -> []   first time an id is seen: ALIVE[id] = 1, append it to LIST
+mark:
+    dup
+    call is_alive
+    jz mark_new
+    drop
+    ret
+mark_new:
+    dup
+    push 2
+    mul
+    push NODES
+    add
+    push 1
+    store               ; [id]
+    push LIST
+    push N
+    load
+    add
+    swap
+    store               ; LIST[N] = id
+    push N
+    push N
+    load
+    push 1
+    add
+    store
+    ret
+
+; ---------------------------------------------------------------- peeling
+peel:
+    push N
+    load
+    push 2
+    sub
+    jn output           ; alive count <= 1
+
+    ; DEG[id] = 0 for every alive node
+    push I
+    push 0
+    store
+reset_loop:
+    call node_i
+    push 2
+    mul
+    push DEGS
+    add
+    push 0
+    store
+    call next_i
+    push I
+    load
+    push N
+    load
+    sub
+    jn reset_loop       ; i < N
+
+    ; for each edge with both ends alive: DEG[a]++, DEG[b]++, keep it
+    ; (compacted to position j); edges with a dead end are dropped
+    push I
+    push 0
+    store
+    push J
+    push 0
+    store
+edge_loop:
+    push I
+    load
+    push E
+    load
+    sub
+    jn edge_body        ; i < E
+    jmp edge_done
+edge_body:
+    push I
+    load
+    push 2
+    mul
+    push EDGES
+    add                 ; [addr]
+    dup
+    load                ; [addr, a]
+    swap
+    push 1
+    add
+    load                ; [a, b]
+    copy 1
+    call is_alive
+    jz edge_skip
+    dup
+    call is_alive
+    jz edge_skip
+    copy 1
+    call inc_deg
+    dup
+    call inc_deg        ; [a, b]
+    push J
+    load
+    push 2
+    mul
+    push EDGES
+    add
+    push 1
+    add                 ; [a, b, &EDGES[2j+1]]
+    swap
+    store               ; [a]
+    push J
+    load
+    push 2
+    mul
+    push EDGES
+    add                 ; [a, &EDGES[2j]]
+    swap
+    store               ; []
+    call next_j
+    jmp edge_next
+edge_skip:
+    drop
+    drop
+edge_next:
+    call next_i
+    jmp edge_loop
+edge_done:
+    push E
+    push J
+    load
+    store
+
+    ; count how many alive nodes have DEG < 4
+    push REM
+    push 0
+    store
+    push I
+    push 0
+    store
+count_loop:
+    call node_i
+    call is_doomed
+    jz count_next
+    push REM
+    push REM
+    load
+    push 1
+    add
+    store
+count_next:
+    call next_i
+    push I
+    load
+    push N
+    load
+    sub
+    jn count_loop
+    push N
+    load
+    push REM
+    load
+    sub
+    jz output           ; would remove everything: keep survivors
+
+    ; remove them, compacting LIST
+    push I
+    push 0
+    store
+    push J
+    push 0
+    store
+remove_loop:
+    call node_i         ; [id]
+    dup
+    call is_doomed
+    jz remove_keep
+    push 2
+    mul
+    push NODES
+    add
+    push 0
+    store               ; ALIVE[id] = 0
+    jmp remove_next
+remove_keep:
+    push LIST
+    push J
+    load
+    add
+    swap
+    store               ; LIST[j] = id
+    call next_j
+remove_next:
+    call next_i
+    push I
+    load
+    push N
+    load
+    sub
+    jn remove_loop
+    push N
+    push J
+    load
+    store
+    jmp peel
+
+; ---------------------------------------------------------------- output
+output:
+    push N
+    load
+    jz out_none
+    push LIST
+    load
+    outn
+    push 10
+    outc
+out_none:
+    end
+
+; ---------------------------------------------------------------- helpers
+next_i:
+    push I
+    push I
+    load
+    push 1
+    add
+    store
+    ret
+
+next_j:
+    push J
+    push J
+    load
+    push 1
+    add
+    store
+    ret
+
+; [] -> [LIST[i]]
+node_i:
+    push LIST
+    push I
+    load
+    add
+    load
+    ret
+
+; [id] -> [ALIVE[id]]
+is_alive:
+    push 2
+    mul
+    push NODES
+    add
+    load
+    ret
+
+; [id] -> []   DEG[id]++
+inc_deg:
+    push 2
+    mul
+    push DEGS
+    add
+    dup
+    load
+    push 1
+    add
+    store
+    ret
+
+; [id] -> [1 if alive and DEG < 4 else 0]
+is_doomed:
+    dup
+    call is_alive
+    jz doomed_no
+    push 2
+    mul
+    push DEGS
+    add
+    load
+    push 4
+    sub
+    jn doomed_yes
+    push 0
+    ret
+doomed_yes:
+    push 1
+    ret
+doomed_no:
+    drop
+    push 0
+    ret
