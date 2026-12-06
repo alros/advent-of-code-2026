@@ -9,6 +9,10 @@ Syntax: one instruction per line, `;` starts a comment, `name:` defines a label.
   call L  jmp L  jz L  jn L  ret  end
   outc outn readc readn
   .equ NAME N      (constant usable wherever a number is expected)
+Macros (expand to plain Whitespace instructions):
+  ld X    push X; load               (read variable X)
+  st X    push X; swap; store        (pop into variable X)
+  incv X  push X; push X; load; push 1; add; store
 """
 import sys
 
@@ -69,6 +73,13 @@ def assemble(text):
             out.append(NUM[op] + num(value(arg, lineno)))
         elif op in LBL:
             out.append(LBL[op] + label(arg, lineno))
+        elif op == "ld":        # [] -> [heap[X]]
+            out.append(NUM["push"] + num(value(arg, lineno)) + SIMPLE["load"])
+        elif op == "st":        # [v] -> []   heap[X] = v
+            out.append(NUM["push"] + num(value(arg, lineno)) + SIMPLE["swap"] + SIMPLE["store"])
+        elif op == "incv":      # heap[X] += 1
+            a = NUM["push"] + num(value(arg, lineno))
+            out.append(a + a + SIMPLE["load"] + NUM["push"] + num(1) + SIMPLE["add"] + SIMPLE["store"])
         else:
             sys.exit(f"line {lineno}: unknown op {op!r}")
     return "".join(out)

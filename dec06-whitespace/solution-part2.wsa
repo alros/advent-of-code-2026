@@ -1,0 +1,641 @@
+; Day 6 part 2 in Whitespace (assembly source; `python3 wsasm.py` -> solution-part2.ws)
+;
+; Input: first line "X1 Y1 X2 Y2 X3 Y3 T" (coordinates of nodes 1, 2, 3 and the
+; target id; any non-digit separates, '-' makes a number negative; run-part2.sh
+; builds it from the command line), then the grid as in part 1.
+; Output: "x,y" coordinates of node T.
+;
+; 1. grid position without building the grid: BFS from a corner A (degree 2)
+;    and from B, the corner nearest to A (same side).  In an n x n grid
+;    dA = r + c and dB = r + (n-1-c), so p = dA + dB and q = dA - dB are the
+;    row and the column up to scale and offset.
+; 2. coordinates are an affine function of (p, q); nodes 1, 2, 3 fix it:
+;       x = x1 + (dpt*(dx2*dq3 - dx3*dq2) + dqt*(dp2*dx3 - dp3*dx2)) / D
+;       D = dp2*dq3 - dp3*dq2          (d* relative to node 1)
+;    This covers any rotation, flip, spacing and offset at once.
+;
+; Heap layout
+;   0..63                    variables (below)
+;   EDGES + h                endpoint of half-edge h; edge k = half-edges 2k, 2k+1,
+;                            so the other end of h is EDGES[h xor 1]
+;   NEXTB + h                next half-edge (+1, 0 = none) of the same node
+;   QB + k                   BFS queue
+;   LIST + k                 distinct node ids (k < N)
+;   NODES + 8*id + 0..5      SEEN, DEG, HEAD (first half-edge + 1), -, DIST_A, DIST_B
+;                            (distances are stored +1, 0 = unvisited)
+
+.equ BUF 0
+.equ CUR 1
+.equ SRC 2
+.equ E 3
+.equ N 4
+.equ SIGN 5
+.equ I 6
+.equ INNUM 7
+.equ PK 8
+.equ TMP 9
+.equ H 10
+.equ U 11
+.equ V 12
+.equ DU 13
+.equ QH 14
+.equ QT 15
+.equ START 16
+.equ SLOT 17
+.equ A 18
+.equ B 19
+.equ PARAMS 20          ; 20..26: X1 Y1 X2 Y2 X3 Y3 T
+.equ X1 20
+.equ Y1 21
+.equ X2 22
+.equ Y2 23
+.equ X3 24
+.equ Y3 25
+.equ TGT 26
+.equ BEST 27
+.equ P1 30
+.equ Q1 31
+.equ DP2 32
+.equ DQ2 33
+.equ DP3 34
+.equ DQ3 35
+.equ DPT 36
+.equ DQT 37
+.equ D 38
+.equ U1 40
+.equ U2 41
+.equ U3 42
+.equ DU2 43
+.equ DU3 44
+.equ RX 45
+.equ EDGES 1000
+.equ NEXTB 100000000
+.equ QB 200000000
+.equ LIST 300000000
+.equ NODES 1000000000
+
+; ---------------------------------------------------------------- parameters
+    push SIGN
+    push 1
+    store
+p_read:
+    call getc           ; [c]
+    dup
+    push 1
+    add
+    jz fail_drop        ; EOF before 7 parameters
+    dup
+    push 45
+    sub
+    jz p_minus
+    call is_digit
+    jz p_sep            ; [c]
+    call add_digit
+    jmp p_read
+p_minus:
+    drop
+    push SIGN
+    push -1
+    store
+    jmp p_read
+p_sep:
+    drop
+    ld INNUM
+    jz p_read
+    push PARAMS
+    ld PK
+    add
+    ld CUR
+    ld SIGN
+    mul
+    store               ; PARAMS[PK] = SIGN * CUR
+    incv PK
+    call reset_num
+    push SIGN
+    push 1
+    store
+    ld PK
+    push 7
+    sub
+    jz read             ; all 7 read: parse the grid
+    jmp p_read
+
+; ---------------------------------------------------------------- grid
+read:
+    call getc           ; [c]
+    dup
+    push 1
+    add
+    jz at_eof
+    dup
+    push 45
+    sub
+    jz at_dash
+    dup
+    push 44
+    sub
+    jz at_sep
+    dup
+    push 10
+    sub
+    jz at_sep
+    call is_digit
+    jz skip
+    call add_digit
+    jmp read
+skip:
+    drop
+    jmp read
+at_dash:
+    drop
+    ld CUR
+    st SRC
+    call reset_num
+    jmp read
+at_sep:
+    drop
+    ld INNUM
+    jz read
+    call add_edge
+    call reset_num
+    jmp read
+at_eof:
+    drop
+    ld INNUM
+    jz solve
+    call add_edge
+    jmp solve
+
+; [] -> [c]   read one char (-1 at EOF)
+getc:
+    push BUF
+    readc
+    ld BUF
+    ret
+
+; [c] -> [c, 1 if '0' <= c <= '9' else 0]
+is_digit:
+    dup
+    push 48
+    sub
+    jn not_digit
+    dup
+    push 57
+    swap
+    sub
+    jn not_digit
+    push 1
+    ret
+not_digit:
+    push 0
+    ret
+
+; [c] -> []   CUR = CUR*10 + c - '0'
+add_digit:
+    push 48
+    sub
+    st TMP
+    ld CUR
+    push 10
+    mul
+    ld TMP
+    add
+    st CUR
+    push INNUM
+    push 1
+    store
+    ret
+
+reset_num:
+    push CUR
+    push 0
+    store
+    push INNUM
+    push 0
+    store
+    ret
+
+; edge (SRC, CUR) -> half-edges h = 2E (owned by SRC), h+1 (owned by CUR)
+add_edge:
+    ld E
+    push 2
+    mul
+    st H
+    push EDGES
+    ld H
+    add
+    ld SRC
+    store
+    push EDGES
+    ld H
+    add
+    push 1
+    add
+    ld CUR
+    store
+    ld SRC
+    ld H
+    call link
+    ld CUR
+    ld H
+    push 1
+    add
+    call link
+    incv E
+    ld SRC
+    call mark
+    ld CUR
+    call mark
+    ret
+
+; [node, h] -> []   push half-edge h on node's list, DEG[node]++
+link:
+    st TMP              ; [node]
+    push NEXTB
+    ld TMP
+    add
+    copy 1
+    call head_addr
+    load
+    store               ; NEXT[h] = HEAD[node]
+    dup
+    call head_addr
+    ld TMP
+    push 1
+    add
+    store               ; HEAD[node] = h + 1
+    call node_addr
+    push 1
+    add
+    dup
+    load
+    push 1
+    add
+    store               ; DEG[node]++
+    ret
+
+; [id] -> []   first time an id is seen: SEEN = 1, append to LIST
+mark:
+    dup
+    call node_addr
+    load
+    jz mark_new
+    drop
+    ret
+mark_new:
+    dup
+    call node_addr
+    push 1
+    store
+    push LIST
+    ld N
+    add
+    swap
+    store
+    incv N
+    ret
+
+; ---------------------------------------------------------------- solve
+solve:
+    ; A = first node with degree 2
+    push I
+    push 0
+    store
+findA:
+    ld I
+    ld N
+    sub
+    jn findA_body
+    jmp fail
+findA_body:
+    call node_i
+    dup
+    call deg_of
+    push 2
+    sub
+    jz findA_done
+    drop
+    incv I
+    jmp findA
+findA_done:
+    st A
+    ld A
+    st START
+    push 4
+    st SLOT
+    call bfs
+
+    ; B = the other degree-2 node nearest to A
+    push BEST
+    push 1000000000000
+    store
+    push B
+    push -1
+    store
+    push I
+    push 0
+    store
+findB:
+    ld I
+    ld N
+    sub
+    jn findB_body
+    jmp findB_done
+findB_body:
+    call node_i
+    st V
+    ld V
+    ld A
+    sub
+    jz findB_next
+    ld V
+    call deg_of
+    push 2
+    sub
+    jz findB_corner
+    jmp findB_next
+findB_corner:
+    ld V
+    call get_dist
+    ld BEST
+    sub
+    jn findB_better
+    jmp findB_next
+findB_better:
+    ld V
+    call get_dist
+    st BEST
+    ld V
+    st B
+findB_next:
+    incv I
+    jmp findB
+findB_done:
+    ld B
+    jn fail
+    ld B
+    st START
+    push 5
+    st SLOT
+    call bfs
+
+    ; (p, q) of nodes 1, 2, 3 and the target, relative to node 1
+    push 1
+    call pq
+    st Q1
+    st P1
+    push 2
+    call pq
+    ld Q1
+    sub
+    st DQ2
+    ld P1
+    sub
+    st DP2
+    push 3
+    call pq
+    ld Q1
+    sub
+    st DQ3
+    ld P1
+    sub
+    st DP3
+    ld TGT
+    call pq
+    ld Q1
+    sub
+    st DQT
+    ld P1
+    sub
+    st DPT
+    ld DP2
+    ld DQ3
+    mul
+    ld DP3
+    ld DQ2
+    mul
+    sub
+    st D
+    ld D
+    jz fail             ; nodes 1, 2, 3 on one line: not enough information
+
+    ld X1
+    st U1
+    ld X2
+    st U2
+    ld X3
+    st U3
+    call axis
+    st RX
+    ld Y1
+    st U1
+    ld Y2
+    st U2
+    ld Y3
+    st U3
+    call axis           ; [y]
+    ld RX
+    outn
+    push 44
+    outc
+    outn
+    push 10
+    outc
+    end
+
+fail_drop:
+    drop
+fail:
+    push 63             ; '?'
+    outc
+    push 10
+    outc
+    end
+
+; [] -> [u]   one coordinate of the target from U1, U2, U3
+axis:
+    ld U2
+    ld U1
+    sub
+    st DU2
+    ld U3
+    ld U1
+    sub
+    st DU3
+    ld DPT
+    ld DU2
+    ld DQ3
+    mul
+    ld DU3
+    ld DQ2
+    mul
+    sub
+    mul
+    ld DQT
+    ld DP2
+    ld DU3
+    mul
+    ld DP3
+    ld DU2
+    mul
+    sub
+    mul
+    add
+    ld D
+    div
+    ld U1
+    add
+    ret
+
+; [id] -> [p, q]
+pq:
+    st V
+    push 4
+    st SLOT
+    ld V
+    call get_dist
+    st U                ; dA
+    push 5
+    st SLOT
+    ld V
+    call get_dist
+    st DU               ; dB
+    ld U
+    ld DU
+    add
+    ld U
+    ld DU
+    sub
+    ret
+
+; BFS from START, distances (+1) into slot SLOT
+bfs:
+    push QH
+    push 0
+    store
+    push QT
+    push 0
+    store
+    ld START
+    push 1
+    call set_dist
+    ld START
+    call enqueue
+bfs_loop:
+    ld QH
+    ld QT
+    sub
+    jn bfs_body
+    ret
+bfs_body:
+    push QB
+    ld QH
+    add
+    load
+    st U
+    incv QH
+    ld U
+    call get_dist
+    push 1
+    add
+    st DU
+    ld U
+    call head_addr
+    load
+    st H
+nb_loop:
+    ld H
+    jz bfs_loop
+    ld H
+    push 1
+    sub
+    st H                ; real half-edge index
+    ld H                ; other end: EDGES[h - 2*(h mod 2) + 1]
+    ld H
+    push 2
+    mod
+    push 2
+    mul
+    sub
+    push 1
+    add
+    push EDGES
+    add
+    load
+    st V
+    ld V
+    call get_dist
+    jz nb_new
+    jmp nb_next
+nb_new:
+    ld V
+    ld DU
+    call set_dist
+    ld V
+    call enqueue
+nb_next:
+    push NEXTB
+    ld H
+    add
+    load
+    st H
+    jmp nb_loop
+
+; [id] -> []
+enqueue:
+    push QB
+    ld QT
+    add
+    swap
+    store
+    incv QT
+    ret
+
+; [id, d] -> []
+set_dist:
+    swap
+    call node_addr
+    ld SLOT
+    add
+    swap
+    store
+    ret
+
+; [id] -> [dist]
+get_dist:
+    call node_addr
+    ld SLOT
+    add
+    load
+    ret
+
+; [id] -> [NODES + 8*id]
+node_addr:
+    push 8
+    mul
+    push NODES
+    add
+    ret
+
+; [id] -> [&HEAD[id]]
+head_addr:
+    call node_addr
+    push 2
+    add
+    ret
+
+; [id] -> [DEG[id]]
+deg_of:
+    call node_addr
+    push 1
+    add
+    load
+    ret
+
+; [] -> [LIST[i]]
+node_i:
+    push LIST
+    ld I
+    add
+    load
+    ret
