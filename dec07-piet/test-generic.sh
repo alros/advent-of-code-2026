@@ -22,7 +22,7 @@ check() { # name target puzzle-file
 for f in examples-part1/*.txt; do
     for t in SHOVEL C G A; do check "$f" $t "$f"; done
 done
-for f in examples-part2/*.txt; do
+for f in examples-generic/*.txt; do
     for t in X XX H; do check "$f" $t "$f"; done
 done
 gen() { # n seed [target] -> $tmp/in.txt (puzzle only), prints the target

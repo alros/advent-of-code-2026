@@ -1,2 +1,2 @@
 # keep exact bytes: the CRLF test inputs
-examples-part*/example-crlf-*.txt -text
+examples-*/example-crlf-*.txt -text
