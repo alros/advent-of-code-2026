@@ -1,12 +1,12 @@
-# 🎄 Advent Of Code 2024 🎄
+# 🎄 Advent of Code 2026 🎄
 
-![Stars](https://img.shields.io/badge/stars%20⭐-12-yellow)
-![Days Completed](https://img.shields.io/badge/days%20completed-6-green)
+![Stars](https://img.shields.io/badge/stars%20⭐-14-yellow)
+![Days Completed](https://img.shields.io/badge/days%20completed-7-green)
 ![Days Partially Completed](https://img.shields.io/badge/days%20partially%20completed-0-silver)
 
 I’ve been doing [Advent of Code](https://adventofcode.com) for fun for many years (for example, in [2022](https://github.com/alros/advent-of-code-2022), [2023](https://github.com/alros/advent-of-code-2023), and [2024](https://github.com/alros/advent-of-code-2024)). This year, I decided to try something different: solving it with esoteric languages and AI.
 
-Using AI for a coding challenge **IS** cheating, but I want to test my abilities with AI more than my coding skills. In particular, I want to show that it’s become pointless to hire developers based on an arbitrary number of years of experience with a specific language. We still need to hire for classic engineering skills (architecture, design, and the ability to validate results). We also need to start hiring for new engineering skills (using AI and agentic programming). But we can drop the “at least X years of experience with Y” requirement, because it's more or less useless now.
+Using AI for a coding challenge **IS** cheating, but I want to test my abilities with AI more than my coding skills. In particular, I want to show that it’s become pointless to hire developers based on an arbitrary number of years of experience with a specific language. We still need to hire for classic engineering skills (architecture, design, and the ability to validate results). We also need to start hiring for new engineering skills (using AI and agentic programming). But we can drop the “at least X years of experience with Y” requirement, because it’s more or less useless now.
 
 Coding is simple today. Let’s focus on the other skills.
 
@@ -18,6 +18,7 @@ In case that wasn’t clear, I have no idea how to program in the languages used
 - December 4th [in LOLCODE](#december-4th).
 - December 5th [in Befunge](#december-5th).
 - December 6th [in Whitespace](#december-6th).
+- December 7th [in Piet](#december-7th).
 
 ## December 1st
 
@@ -40,7 +41,7 @@ Implemented in [Brainfuck](https://brainfuck.org/) -> [solution](./dec02-brainfu
 
 To _keep it simple_, Claude first wrote [a minimal Brainfuck interpreter](dec02-brainfuck/bf.py), then used it to run its solutions 😅.
 
-A snippet of code
+A snippet of code:
 ```brainfuck
   >[->+>++>++++<<<]<]       y  k=2
   >[->+>+++++>+<<<]<]       v  k=5
@@ -51,7 +52,7 @@ A snippet of code
 
 ## December 2nd in Malbolge
 
-Implemented in [Malbolge](https://esolangs.org/wiki/Malbolge) -> [solution](.dec02-malbolge).
+Implemented in [Malbolge](https://esolangs.org/wiki/Malbolge) -> [solution](./dec02-malbolge).
 
 Malbolge may be the most difficult programming language in the world. Claude worked for about 24 hours, iterating multiple times on a code generator to find a possible solution that met all the language constraints (the worst was the memory limitation). Eventually, it worked.
 
@@ -65,13 +66,13 @@ y7xvuu,10/.-,+*)('&%$#"yb}|{zyxwvutmVqSohmOOjihafeHcEa`YAA\[ZYRW:U7SLKP3NMLK-I,G
 &%*k('&%e#d!~}|^z]xwvuWsVqponPlOjihgIeHcba`B^A\[ZY;W:UTSR4PI2MLKJ,,AFE(&B;:?"~<}{zz165v3s+*/pn,mk)jh
 ```
 
-It took about a day to solve part 1, then Claude "learned" how to do it, and described the process in a SKILL. Using the skill, [part 2](./dec02-malbolge/solution-part2.mb) took only 7 minutes!
+It took about a day to solve part 1, then Claude "learned" how to do it, and described the process in a skill. Using the skill, [part 2](./dec02-malbolge/solution-part2.mb) took only 7 minutes!
 
 ## December 3rd
 
 Implemented in [Cow](https://esolangs.org/wiki/COW) -> [solution](./dec03-cow).
 
-Again, Claude wrote a minimal interpreter, then coded a python script to generate the final code in Cow 🐮.
+Again, Claude wrote a minimal interpreter, then coded a Python script to generate the final code in Cow 🐮.
 
 The code looks like... this!
 
@@ -85,9 +86,9 @@ MOo MOo MOo MOo MOo MMM moO moO moO MMM mOo mOo MoO moO moO MOO OOO mOo mOo MOo
 
 ## December 4th
 
-Implemented in [LOLCODE](https://lolcode.org/) -> [solution](./dec04-lolcode)
+Implemented in [LOLCODE](https://lolcode.org/) -> [solution](./dec04-lolcode).
 
-A funny aspect is that Claude found a limitation in the standard LOLCODE interpreter available in Homebrew (v1.2) and built an extended interpreter based on the future specs (1.3). Without this trick, there could be no solution for this problem.
+A funny aspect is that Claude found a limitation in the standard LOLCODE interpreter available in Homebrew (v1.2) and built an extended interpreter based on the upcoming 1.3 spec. Without this trick, there could be no solution for this problem.
 
 This is what that nonsense looks like:
 
@@ -101,20 +102,26 @@ HAI 1.3
 
 ## December 5th
 
-Implemented in [Befunge](https://codeberg.org/catseye/Befunge-93) -> [solution](./dec05-befunge)
+Implemented in [Befunge](https://codeberg.org/catseye/Befunge-93) -> [solution](./dec05-befunge).
 
-Claude spent 8m 19s for part 1, including the time to code a Befunge interpreter, plus 4m 28s for part 2.
+Claude spent 8m 19s on part 1, including the time to code a Befunge interpreter, plus 4m 28s for part 2.
 
-Befunge is based on a two-dimensional grid of cells containing the instructions, with the pointer moving throught it and changing direction based on some conditions. This is what the example looks like when the code processes it in part 1.
+Befunge is based on a two-dimensional grid of cells containing the instructions, with the pointer moving through it and changing direction based on some conditions. This is what the example looks like when the code processes it in part 1.
 
 ![animation of befunge code](./dec05-befunge/animation-part1.gif)
 
 ## December 6th
 
-Implemented in [Whitespace](https://esolangs.org/wiki/Whitespace) -> [solution](./dec06-whitespace)
+Implemented in [Whitespace](https://esolangs.org/wiki/Whitespace) -> [solution](./dec06-whitespace).
 
 Another easy run. The [README](./dec06-whitespace/README.md) explains how Claude wrote the solution technically (it created an interpreter and a compiler) and what logic was followed (the algorithm).
 
 I asked Claude to generate a code-to-png function to see what the code looks like in [part 1](./dec06-whitespace/solution-part1.png) and [part 2](./dec06-whitespace/solution-part2.png).
 
-![snipped of code](./dec06-whitespace/highlight-preview.png)
+![snippet of code](./dec06-whitespace/highlight-preview.png)
+
+## December 7th
+
+Implemented in [Piet](https://esolangs.org/wiki/Piet) -> [solution](./dec07-piet).
+
+Part 1 went well in a few minutes, but part 2 was messy. After a bit of troubleshooting, it turned out that I didn’t give the correct specs. In the end, it’s all solved!
