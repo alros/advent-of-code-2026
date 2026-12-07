@@ -26,6 +26,19 @@ python3 pietc.py --profile profile-part1.txt solution-part1.pal solution-part1.p
 python3 pietc.py --sim solution-part1.pal < input.txt
 ```
 
+## Part 2
+
+Same puzzle, but the node to find is `X` instead of `SHOVEL`. `solution-part2.pal` differs from part 1
+only in the key it looks up (`key = "X"`, hashed at compile time), so `solution-part2.png` has the same
+shape with different colours. The `*-part2` files mirror part 1; the part 2 examples add the decoy node
+`XX` to check that `X` is matched exactly, not as a prefix.
+
+```sh
+python3 piet.py solution-part2.png < input.txt
+./test-part2.sh
+python3 pietc.py --profile profile-part2.txt solution-part2.pal solution-part2.png
+```
+
 ## The algorithm
 
 1. Parse every line into a 7-cell record `[name, kind, ref_a, ref_b, x, y, done]` on the heap.
