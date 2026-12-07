@@ -1,0 +1,346 @@
+# Advent of Code, December 7th: locate any node (generic solution).
+# Input: the first line is the target name, then the puzzle (solution-generic.sh adds it).
+# Compiled to Piet with:
+#   python3 pietc.py --profile profile-generic.txt solution-generic.pal solution-generic.png
+#
+# Every line is an equation that must hold; a name can appear in any number of lines:
+#   N is at x,y            N = (x,y)
+#   B is dx,dy from A      B - A = (dx,dy)
+#   C is between A and B   2C - A - B = 0
+# 1. nodes: every name gets a number (hash index); each line lists its nodes
+# 2. starting from the target, a BFS over shared names collects the lines it depends on
+# 3. those lines are eliminated one by one (integer, fraction-free Gaussian elimination,
+#    x and y share the coefficients): each new row is reduced by the pivot rows already
+#    found, then one of its variables becomes its pivot -- never the target, unless it is
+#    the only one left.  With the target eliminated last, the target is located exactly
+#    when a row reduces to  c * target = (kx, ky); the answer is (kx/c, ky/c).
+#
+# Heap layout (mem[]):
+#   lines (6 cells): kind, node0, node1, node2, vx, vy   (kind 0 at, 1 from, 2 between)
+#   index M | name NC | head NC | entries 6n | line mark n | node mark NC | queue NC
+#   W coef NC | W list NC | in-list NC | pivot NC | rows...
+#   a row: [len, kx, ky, pivot coef, var1, coef1, var2, coef2, ...]
+
+# ---------------------------------------------------------------- parse
+n = 0
+lines = 0
+wi = 0
+h = 0
+inw = 0
+second = 0
+n1 = 0
+n2 = 0
+s1 = 1
+s2 = 1
+while 1 {
+    c = readc()
+    if c > 32 {
+        h = h * 131 + c
+        inw = 1
+        if c >= '0' && c <= '9' {
+            if second { n2 = n2 * 10 + c - '0' } else { n1 = n1 * 10 + c - '0' }
+        } elif c == ',' {
+            second = 1
+        } elif c == '-' {
+            if second { s2 = -1 } else { s1 = -1 }
+        }
+    } else {
+        if inw {
+            if wi == 0 {
+                name = h
+            } elif wi == 2 {
+                if h == "at" { kind = 0 }
+                elif h == "between" { kind = 2 }
+                else { kind = 1  vx = s1 * n1  vy = s2 * n2 }
+            } elif wi == 3 {
+                if kind == 0 { vx = s1 * n1  vy = s2 * n2 }
+                elif kind == 2 { ra = h }
+            } elif wi == 4 {
+                if kind == 1 { ra = h }
+            } elif wi == 5 {
+                rb = h
+            }
+            wi = wi + 1
+            h = 0  inw = 0  second = 0  n1 = 0  n2 = 0  s1 = 1  s2 = 1
+        }
+        if c == 10 || c == -1 {
+            if wi > 0 {
+                if lines == 0 {
+                    target = name
+                } else {
+                    alloc kind  alloc name  alloc ra  alloc rb  alloc vx  alloc vy
+                    n = n + 1
+                }
+                lines = lines + 1
+            }
+            wi = 0
+            if c == -1 { break }
+        }
+    }
+}
+
+# ---------------------------------------------------------------- nodes
+NC = 3 * n + 1
+M = 1
+while M < 2 * NC { M = M * 2 }
+T = hsize
+i = 0
+while i < M { alloc 0  i = i + 1 }
+NAME = hsize
+i = 0
+while i < NC { alloc 0  i = i + 1 }
+nodes = 0
+
+# key -> id (a new node if the name is new)
+def node {
+    s = key % M
+    while 1 {
+        e = mem[T + s]
+        if e == 0 {
+            id = nodes
+            mem[T + s] = nodes + 1
+            mem[NAME + nodes] = key
+            nodes = nodes + 1
+            return
+        }
+        if mem[NAME + e - 1] == key { id = e - 1  return }
+        s = (s + 1) % M
+    }
+}
+
+def printname {
+    pw = 1
+    while pw * 131 <= h { pw = pw * 131 }
+    while pw > 0 { printc h / pw % 131  pw = pw / 131 }
+    return
+}
+
+key = target
+call node
+tid = id
+i = 0
+while i < n {
+    b = i * 6
+    cnt = mem[b] + 1
+    f = 1
+    while f <= cnt {
+        key = mem[b + f]
+        call node
+        mem[b + f] = id
+        f = f + 1
+    }
+    i = i + 1
+}
+
+# ---------------------------------------------------------------- lines of each node
+HEAD = hsize
+i = 0
+while i < NC { alloc 0  i = i + 1 }
+E = hsize
+i = 0
+while i < 6 * n { alloc 0  i = i + 1 }
+ne = 0
+i = 0
+while i < n {
+    b = i * 6
+    cnt = mem[b] + 1
+    f = 1
+    while f <= cnt {
+        v = mem[b + f]
+        mem[E + 2 * ne] = i
+        mem[E + 2 * ne + 1] = mem[HEAD + v]
+        mem[HEAD + v] = ne + 1
+        ne = ne + 1
+        f = f + 1
+    }
+    i = i + 1
+}
+
+# ---------------------------------------------------------------- BFS from the target
+LM = hsize
+i = 0
+while i < n { alloc 0  i = i + 1 }
+NM = hsize
+i = 0
+while i < NC { alloc 0  i = i + 1 }
+Q = hsize
+i = 0
+while i < NC { alloc 0  i = i + 1 }
+mem[Q] = tid
+mem[NM + tid] = 1
+qh = 0
+qt = 1
+while qh < qt {
+    v = mem[Q + qh]
+    qh = qh + 1
+    e = mem[HEAD + v]
+    while e {
+        li = mem[E + 2 * (e - 1)]
+        if !mem[LM + li] {
+            mem[LM + li] = 1
+            b = li * 6
+            cnt = mem[b] + 1
+            f = 1
+            while f <= cnt {
+                u = mem[b + f]
+                if !mem[NM + u] {
+                    mem[NM + u] = 1
+                    mem[Q + qt] = u
+                    qt = qt + 1
+                }
+                f = f + 1
+            }
+        }
+        e = mem[E + 2 * (e - 1) + 1]
+    }
+}
+
+# ---------------------------------------------------------------- elimination
+WC = hsize
+i = 0
+while i < 4 * NC { alloc 0  i = i + 1 }
+WL = WC + NC
+INL = WL + NC
+PIV = INL + NC
+wn = 0
+
+# W[v] += c
+def addterm {
+    if !mem[INL + v] {
+        mem[INL + v] = 1
+        mem[WL + wn] = v
+        wn = wn + 1
+    }
+    mem[WC + v] = mem[WC + v] + c
+    return
+}
+
+li = 0
+while li < n {
+    if mem[LM + li] {
+        b = li * 6
+        k = mem[b]
+        v = mem[b + 1]
+        c = 1 + (k == 2)
+        call addterm
+        if k == 0 {
+            kx = mem[b + 4]
+            ky = mem[b + 5]
+        } elif k == 1 {
+            v = mem[b + 2]
+            c = -1
+            call addterm
+            kx = mem[b + 4]
+            ky = mem[b + 5]
+        } else {
+            v = mem[b + 2]
+            c = -1
+            call addterm
+            v = mem[b + 3]
+            call addterm
+            kx = 0
+            ky = 0
+        }
+        # reduce by the pivot rows: W = a*W - w*R  (a = R's pivot coefficient)
+        while 1 {
+            j = 0
+            R = 0
+            while j < wn && !R {
+                pv = mem[WL + j]
+                if mem[WC + pv] && mem[PIV + pv] { R = mem[PIV + pv] }
+                j = j + 1
+            }
+            if !R { break }
+            R = R - 1
+            a = mem[R + 3]
+            w = mem[WC + pv]
+            j = 0
+            while j < wn {
+                v = mem[WL + j]
+                mem[WC + v] = mem[WC + v] * a
+                j = j + 1
+            }
+            kx = kx * a - w * mem[R + 1]
+            ky = ky * a - w * mem[R + 2]
+            len = mem[R]
+            j = 0
+            while j < len {
+                v = mem[R + 4 + 2 * j]
+                c = 0 - w * mem[R + 5 + 2 * j]
+                call addterm
+                j = j + 1
+            }
+            # divide by the gcd of everything to keep the numbers small
+            g = kx
+            if g < 0 { g = 0 - g }
+            x = ky
+            if x < 0 { x = 0 - x }
+            while x { t = g % x  g = x  x = t }
+            j = 0
+            while j < wn {
+                x = mem[WC + mem[WL + j]]
+                if x < 0 { x = 0 - x }
+                while x { t = g % x  g = x  x = t }
+                j = j + 1
+            }
+            if g > 1 {
+                j = 0
+                while j < wn {
+                    v = mem[WL + j]
+                    mem[WC + v] = mem[WC + v] / g
+                    j = j + 1
+                }
+                kx = kx / g
+                ky = ky / g
+            }
+        }
+        # pick the pivot: the non-target variable with the smallest |coef|
+        pv = -1
+        len = 0
+        best = 0
+        j = 0
+        while j < wn {
+            v = mem[WL + j]
+            x = mem[WC + v]
+            if x {
+                len = len + 1
+                if x < 0 { x = 0 - x }
+                if v != tid && (pv < 0 || x < best) { pv = v  best = x }
+            }
+            j = j + 1
+        }
+        if pv < 0 && len == 1 {
+            # c * target = (kx, ky)
+            x = mem[WC + tid]
+            printn kx / x
+            printc ','
+            printn ky / x
+            printc 10
+            halt
+        }
+        if pv >= 0 {
+            mem[PIV + pv] = hsize + 1
+            alloc len  alloc kx  alloc ky  alloc mem[WC + pv]
+            j = 0
+            while j < wn {
+                v = mem[WL + j]
+                if mem[WC + v] { alloc v  alloc mem[WC + v] }
+                j = j + 1
+            }
+        }
+        # clear W
+        j = 0
+        while j < wn {
+            v = mem[WL + j]
+            mem[WC + v] = 0
+            mem[INL + v] = 0
+            j = j + 1
+        }
+        wn = 0
+    }
+    li = li + 1
+}
+prints "cannot locate "
+h = target
+call printname
+printc 10

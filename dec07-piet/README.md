@@ -63,7 +63,47 @@ python3 pietc.py --profile plot-profile-part2.txt plot-part2.pal plot-part2.png
 
 `gen-plot-part2.py` makes inputs like the real one (duplicate and missing definitions, overlaps).
 
-## The algorithm
+## Generic solution (the one that solves part 2)
+
+The catch: a name can be described by **several lines, and all of them hold at the same time**
+(`BF is -364,+244 from NN` and `BF is -364,+244 from CD`), and many names are never defined at all.
+`X` can only be located by combining lines: one at a time, propagation finds 304 of the 920 nodes
+in the real input, while solving the lines as one system determines 611, `X` included.
+
+- `solution-generic.png` — the Piet program (1110×730), compiled from `solution-generic.pal`.
+- `solution-generic.sh TARGET [input.txt]` — runs it; Piet can only read stdin, so the target name
+  goes on the first input line.
+- `reference-generic.py TARGET < input` — Python reference with a different method (exact
+  Gauss-Jordan with fractions).
+- `gen-generic.py N SEED [TARGET]` — random puzzles like the real one: zero, one or several lines
+  per name, nodes that are located only by combining lines, nodes that cannot be located.
+- `test-generic.sh` — examples (several targets each), random puzzles, and targets that only a
+  coupled solution locates, against the reference. It also fails if the image is stale.
+
+```sh
+./solution-generic.sh X          # input.txt; ~30 s
+./solution-generic.sh SHOVEL
+./test-generic.sh
+python3 pietc.py --profile profile-generic.txt solution-generic.pal solution-generic.png
+```
+
+How it works:
+
+1. every name gets a node number (hash index); every line is an equation:
+   `N = (x,y)`, `B - A = (dx,dy)`, `2C - A - B = 0`;
+2. starting from the target, a BFS over shared names collects all the lines it depends on, in
+   every direction (each node keeps a linked list of the lines that mention it);
+3. those equations are eliminated in input order with integer, fraction-free Gaussian elimination
+   (x and y share the coefficients, rows are divided by their gcd): each new row is reduced by
+   the pivot rows found so far, then one of its variables becomes its pivot — never the target,
+   unless it is the only variable left. With the target eliminated last, it is located exactly
+   when a row reduces to `c·target = (kx,ky)`, and the answer is `(kx/c, ky/c)`.
+   Otherwise: `cannot locate TARGET`.
+
+On the real input the rows never get longer than 9 terms: the whole elimination is ~2000 term
+updates.
+
+## The algorithm (parts 1 and 2)
 
 1. Parse every line into a 7-cell record `[name, kind, ref_a, ref_b, x, y, done]` on the heap.
    Names are hashed exactly (`h = h*131 + char`), the third word tells the kind (`at`, `between`,
