@@ -125,3 +125,7 @@ I asked Claude to generate a code-to-png function to see what the code looks lik
 Implemented in [Piet](https://esolangs.org/wiki/Piet) -> [solution](./dec07-piet).
 
 Part 1 went well in a few minutes, but part 2 was messy. After a bit of troubleshooting, it turned out that I didn’t give the correct specs. In the end, it’s all solved!
+
+Piet code is a bitmap. The solution of December 07th is:
+
+![solution](./dec07-piet/solution-generic.png)
