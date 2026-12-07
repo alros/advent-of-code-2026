@@ -3,7 +3,7 @@
 ![solution](solution-part1.png)
 
 - `solution-part1.png` — the solution, in [Piet](https://www.dangermouse.net/esoteric/piet.html):
-  a 650×906 bitmap (codel size 1).
+  a 655×853 bitmap (codel size 1).
 - `solution-part1.pal` — the readable source it is compiled from (a tiny structured language, see below).
 - `pietc.py` — a homemade compiler `.pal` → Piet `.png` (stdlib only, it writes the PNG itself).
 - `piet.py` — a homemade Piet interpreter (no interpreter was installed locally), npiet semantics,
@@ -35,7 +35,8 @@ The catch: a name can be described by **several lines, and all of them hold at t
 `X` can only be located by combining lines: one at a time, propagation finds 304 of the 920 nodes
 in the real input, while solving the lines as one system determines 611, `X` included.
 
-- `solution-generic.png` — the Piet program (1110×730), compiled from `solution-generic.pal`.
+- `solution-generic.png` — the Piet program, compiled from `solution-generic.pal`: 1645×197 codels,
+  drawn as 8×8-pixel squares (run it with `piet.py --codel 8`; 174 KB).
 - `solution-generic.sh TARGET [input.txt]` — runs it; Piet can only read stdin, so the target name
   goes on the first input line.
 - `reference-generic.py TARGET < input` — Python reference with a different method (exact
@@ -49,8 +50,17 @@ in the real input, while solving the lines as one system determines 611, `X` inc
 ./solution-generic.sh X          # input.txt; ~30 s
 ./solution-generic.sh SHOVEL
 ./test-generic.sh
-python3 pietc.py --profile profile-generic.txt solution-generic.pal solution-generic.png
+python3 pietc.py --profile profile-generic.txt --max-height 100 --hot-height 200 --decorate --codel 8 solution-generic.pal solution-generic.png
 ```
+
+The picture: tall basic blocks are cut into chained blocks of at most 100 codels (200 for the
+blocks that make 90% of the dispatches, since every cut costs a dispatch per execution), so the
+columns have similar heights. The black gaps between columns are never executed, so
+`--decorate` paints them: next to each codel of code, other shades of its colour (every
+instruction shows as a 5-wide brick); below a column's last instruction, a dark band in its
+colour around the white return strip. A painted codel never has the colour of an executed
+neighbour (that would change a block, and a `push`), and the codels that execution must bump
+into stay black. Cost: ~200M Piet steps for `X` on the real input instead of ~127M.
 
 How it works:
 

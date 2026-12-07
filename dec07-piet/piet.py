@@ -86,16 +86,23 @@ def read_png(path):
     return px
 
 
-def write_png(path, pixels):
-    """pixels: list of rows of (r, g, b)."""
-    h, w = len(pixels), len(pixels[0])
-    raw = b"".join(b"\x00" + bytes(c for px in row for c in px) for row in pixels)
+def write_png(path, pixels, scale=1):
+    """pixels: list of rows of (r, g, b); each pixel becomes a scale x scale square.
+    Written as an indexed-colour PNG (Piet uses at most 20 colours + white + black)."""
+    palette = sorted({px for row in pixels for px in row})
+    index = {c: i for i, c in enumerate(palette)}
+    rows = []
+    for row in pixels:
+        line = b"\x00" + bytes(index[px] for px in row for _ in range(scale))
+        rows.extend([line] * scale)
+    h, w = len(pixels) * scale, len(pixels[0]) * scale
 
     def chunk(t, b):
         return struct.pack(">I", len(b)) + t + b + struct.pack(">I", zlib.crc32(t + b) & 0xFFFFFFFF)
     with open(path, "wb") as f:
-        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
-                + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 3, 0, 0, 0))
+                + chunk(b"PLTE", bytes(c for rgb in palette for c in rgb))
+                + chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b""))
 
 
 class Program:

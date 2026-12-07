@@ -7,9 +7,9 @@ cd "$(dirname "$0")" || exit 1
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"' EXIT
 
-python3 pietc.py --profile profile-generic.txt solution-generic.pal "$tmp/sol.png" 2>/dev/null || exit 1
+python3 pietc.py --profile profile-generic.txt --max-height 100 --hot-height 200 --decorate --codel 8 solution-generic.pal "$tmp/sol.png" 2>/dev/null || exit 1
 cmp -s solution-generic.png "$tmp/sol.png" || {
-    echo "solution-generic.png is stale: run python3 pietc.py --profile profile-generic.txt solution-generic.pal solution-generic.png"
+    echo "solution-generic.png is stale: run python3 pietc.py --profile profile-generic.txt --max-height 100 --hot-height 200 --decorate --codel 8 solution-generic.pal solution-generic.png"
     exit 1
 }
 

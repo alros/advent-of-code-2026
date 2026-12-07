@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
 """pietc: compile a tiny structured language (.pal) into a Piet program (.png).
 
-usage: python3 pietc.py [--profile sample-input] source.pal out.png     compile
+usage: python3 pietc.py [--profile sample-input] [--codel N] [--max-height H] [--decorate]
+                       source.pal out.png
+                                               compile; --codel N draws every codel as an
+                                               NxN square (run with piet.py --codel N),
+                                               --max-height H splits taller block columns
+                                               (--hot-height H2: limit for the blocks that
+                                               make 90% of the profile's dispatches, 3H),
+                                               --decorate paints the unused black codels
        python3 pietc.py --sim source.pal       run the compiled stack code directly
                                                (no image; for debugging the compiler)
        python3 pietc.py --stats source.pal     print block/op statistics
@@ -565,7 +572,8 @@ class Compiler:
             elif st[0] == "def":
                 self.call_depths(st[2], 0, out)
 
-    def compile(self):
+    def compile(self, max_height=None, keep=(), hot_height=None):
+        self.hot_height = hot_height or 3 * (max_height or 0)
         self.loops = []
         depths = {}
         self.call_depths(self.ast, 0, depths)
@@ -583,8 +591,14 @@ class Compiler:
             self.cur_sub = name
             self.stmts(body, depths.get(name, 0))
             self.end(("halt",))
+        # the first block creates the variables (m zeros), then jumps to the program
+        start = self.new_block(0)
+        start.ops = [("const", 0)] + ["dup"] * (self.m - 1)
+        start.term = ("jump", entry)
+        if max_height:
+            self.split(max_height, keep, self.hot_height)
         # keep reachable blocks only
-        seen, todo = set(), [entry]
+        seen, todo = set(), [start]
         for blk in self.blocks:
             for o in blk.ops:
                 if isinstance(o, tuple) and isinstance(o[1], Ref):
@@ -599,9 +613,53 @@ class Compiler:
                     todo.append(x)
         live = [b for b in self.blocks if id(b) in seen]
         live.sort(key=lambda b: -b.depth)  # stable: blocks in loops get small ids
-        self.entry = entry
+        self.entry = start
         self.number(live)
         return self
+
+    def split(self, max_height, keep=(), hot_height=None):
+        """cut blocks whose column would be taller than max_height into a chain of
+        blocks (each piece ends with a jump to the next).  Any cut point is valid: the
+        dispatcher leaves the rest of the stack alone, so temporaries just stay there."""
+        reserve = max(const_plan(i)[0] for i in range(1, 2 * len(self.blocks) + 50))
+
+        def cost(o):
+            if isinstance(o, tuple) and o[0] == "const":
+                return reserve if isinstance(o[1], Ref) else const_plan(o[1])[0]
+            if isinstance(o, tuple):  # ("push", n): a block of n codels
+                return o[1]
+            return 1
+
+        def term_cost(t):
+            return {"jump": reserve, "halt": 2, "dyn": 0}.get(t[0], 2 * reserve + 6)
+        for i, b in enumerate(list(self.blocks)):
+            # hot blocks: every cut costs a dispatch per execution, so cut them less
+            limit = hot_height if i in keep else max_height
+            budget = max(limit - reserve - 2, 8)
+            # big constants (hashes of words) are expanded so that they can be cut too
+            ops = []
+            for o in b.ops:
+                if isinstance(o, tuple) and o[0] == "const" and not isinstance(o[1], Ref) \
+                        and const_plan(o[1])[0] > budget // 2:
+                    ops.extend(const_plan(o[1])[1])
+                else:
+                    ops.append(o)
+            b.ops = ops
+            total = sum(cost(o) for o in b.ops) + term_cost(b.term)
+            while total > limit - 2:
+                used, cut = 0, 0
+                while cut < len(b.ops) and used + cost(b.ops[cut]) <= budget:
+                    used += cost(b.ops[cut])
+                    cut += 1
+                if cut == len(b.ops):  # the ops fit, the exit code does not: halve
+                    cut = len(b.ops) // 2
+                if cut == 0:
+                    break
+                rest = self.new_block(b.depth)
+                rest.ops, rest.term = b.ops[cut:], b.term
+                b.ops, b.term = b.ops[:cut], ("jump", rest)
+                b = rest
+                total = sum(cost(o) for o in b.ops) + term_cost(b.term)
 
     def number(self, live):
         """assign ids 1..n in the given order and emit the final primitive code."""
@@ -618,11 +676,10 @@ class Compiler:
                 else:
                     ops.append(o)
             self.code[b.id] = ops
-        init = []
-        init.extend(const_plan(0)[1])
-        init.extend(["dup"] * (self.m - 1))
-        init.extend(const_plan(self.entry.id)[1])
-        self.init = init
+        # the init column only pushes the first block's id; it must start with
+        # `push 1` (the top-left codel is a single codel).  `push 1, dup, sub` leaves
+        # a 0 at the very bottom of the stack, below the heap, where it is harmless.
+        self.init = [("push", 1), "dup", "sub"] + const_plan(self.entry.id)[1]
 
     def reorder_by_profile(self, inp):
         """profile-guided numbering: dispatching to id k costs 5k Piet steps, so
@@ -630,7 +687,9 @@ class Compiler:
         import io
         counts = simulate(self, inp, io.StringIO())
         rank = {id(b): i for i, b in enumerate(self.live)}
-        self.number(sorted(self.live, key=lambda b: (-counts.get(b.id, 0), rank[id(b)])))
+        # the start block runs once, but gets id 1: then the init column only pushes 1
+        self.number(sorted(self.live, key=lambda b: (b is not self.entry, -counts.get(b.id, 0),
+                                                     rank[id(b)])))
 
     def term_ops(self, term):
         k = term[0]
@@ -736,7 +795,7 @@ def heights(ops):
     return hs
 
 
-def layout(comp):
+def layout(comp, decorate=False):
     from piet import HUES
     n = len(comp.live)
     init = comp.init
@@ -797,20 +856,88 @@ def layout(comp):
     trap = HUES[0][1] if px[r0][bx] != HUES[0][1] else HUES[1][1]
     for (tx, ty) in ((bx + 2, r0 - 1), (bx + 2, r0), (bx + 2, r0 + 1), (bx + 3, r0)):
         px[ty][tx] = trap
+    if decorate:
+        # codels that must stay black: something bumps into them on purpose
+        keep = {(2, y) for y in range(r0)} | {(0, y) for y in range(1, r0)} | {(1, r0 + 1)}
+        decor(px, lambda x, y: (x, y) in keep or x > bx, HUES)
     return px
+
+
+def decor(px, keep_black, HUES):
+    """Paint the never-executed black codels between the block columns (lanes at
+    x = 1 + 5k): the two codels on each side of a lane take another shade of the
+    lane's colour in that row, so every codel of code shows as a 5-wide brick.
+    A painted codel never has the colour of an executed neighbour, so no executed
+    block changes shape; painted codels may merge with each other, those blocks are
+    never entered."""
+    H, W = len(px), len(px[0])
+    executed = [[px[y][x] != BLACK for x in range(W)] for y in range(H)]
+    rgb2hl = {HUES[h][l]: (h, l) for h in range(6) for l in range(3)}
+    for y in range(H):
+        for x in range(W):
+            if executed[y][x] or keep_black(x, y):
+                continue
+            d = (x - 1) % 5
+            lane = x - d if d <= 2 else x + 5 - d
+            if not (0 <= lane < W):
+                continue
+            src = px[y][lane]
+            if src == WHITE:  # below the column's code: continue its last colour, darker
+                yy = y
+                while yy >= 0 and px[yy][lane] == WHITE:
+                    yy -= 1
+                src = px[yy][lane] if yy >= 0 else BLACK
+                if src in rgb2hl:
+                    src = HUES[rgb2hl[src][0]][2]
+            if src not in rgb2hl:
+                continue
+            h, l = rgb2hl[src]
+            avoid = {px[ny][nx] for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))
+                     if 0 <= nx < W and 0 <= ny < H and executed[ny][nx]}
+            shades = (2, 1, 0) if px[y][lane] == WHITE else ((0, 2, 1) if l != 0 else (2, 1))
+            for l2 in shades:
+                if (l2 != l or px[y][lane] == WHITE) and HUES[h][l2] not in avoid:
+                    px[y][x] = HUES[h][l2]
+                    break
 
 
 # ---------------------------------------------------------------- main
 
 def main():
     args = sys.argv[1:]
-    mode, profile = "compile", None
-    if args and args[0] in ("--sim", "--stats"):
-        mode = args.pop(0)[2:]
-    if args and args[0] == "--profile":
-        args.pop(0)
-        profile = open(args.pop(0), "rb").read()
-    comp = Compiler(Parser(lex(open(args[0]).read())).program()).compile()
+    mode, profile, codel, max_height, decorate = "compile", None, 1, None, False
+    hot_height = None
+    while args and args[0].startswith("--"):
+        a = args.pop(0)
+        if a in ("--sim", "--stats"):
+            mode = a[2:]
+        elif a == "--profile":
+            profile = open(args.pop(0), "rb").read()
+        elif a == "--codel":
+            codel = int(args.pop(0))
+        elif a == "--decorate":
+            decorate = True
+        elif a == "--hot-height":
+            hot_height = int(args.pop(0))
+        elif a == "--max-height":
+            max_height = int(args.pop(0))
+        else:
+            raise SystemExit(__doc__)
+    ast = Parser(lex(open(args[0]).read())).program()
+    keep = set()
+    if max_height and profile is not None:
+        # do not split the blocks that make up 90% of the dispatches in the profile
+        c0 = Compiler(ast).compile()
+        import io
+        counts = simulate(c0, profile, io.StringIO())
+        index = {id(b): i for i, b in enumerate(c0.blocks)}
+        total, acc = sum(counts.values()), 0
+        for bid, cnt in sorted(counts.items(), key=lambda kv: -kv[1]):
+            if acc >= 0.9 * total:
+                break
+            keep.add(index[id(c0.live[bid - 1])])
+            acc += cnt
+    comp = Compiler(ast).compile(max_height, keep, hot_height)
     if profile is not None:
         comp.reorder_by_profile(profile)
     if mode == "sim":
@@ -820,10 +947,10 @@ def main():
               "ops:", sum(len(c) for c in comp.code.values()) + len(comp.init))
     else:
         from piet import write_png
-        px = layout(comp)
-        write_png(args[1], px)
-        sys.stderr.write("%s: %dx%d, %d blocks, %d registers\n"
-                         % (args[1], len(px[0]), len(px), len(comp.live), comp.m))
+        px = layout(comp, decorate)
+        write_png(args[1], px, codel)
+        sys.stderr.write("%s: %dx%d codels (codel size %d), %d blocks, %d registers\n"
+                         % (args[1], len(px[0]), len(px), codel, len(comp.live), comp.m))
 
 
 if __name__ == "__main__":
