@@ -77,15 +77,29 @@ while i < n {
     i = i + 1
 }
 
-# key -> fi (record number, -1 if unknown)
+# key -> fi (record number; -1 - key if the name is not defined)
 def find {
     s = key % M
     while 1 {
         e = mem[T + s]
-        if e == 0 { fi = -1  return }
+        if e == 0 { fi = -1 - key  return }
         if mem[(e - 1) * 7] == key { fi = e - 1  return }
         s = (s + 1) % M
     }
+}
+
+def printname {
+    pw = 1
+    while pw * 131 <= h { pw = pw * 131 }
+    while pw > 0 { printc h / pw % 131  pw = pw / 131 }
+    return
+}
+def undefined {
+    prints "cannot locate SHOVEL: it depends on the undefined node "
+    h = -1 - fi
+    call printname
+    printc 10
+    halt
 }
 
 # references: name hashes -> record numbers
@@ -101,6 +115,7 @@ while i < n {
 # ---------------------------------------------------------------- resolve
 key = "SHOVEL"
 call find
+if fi < 0 { call undefined }
 root = fi
 S = hsize
 i = 0
@@ -112,6 +127,7 @@ while sp > 0 {
     b0 = r * 7
     if mem[b0 + 6] { sp = sp - 1  continue }
     a = mem[b0 + 2]
+    if a < 0 { fi = a  call undefined }
     ba = a * 7
     if !mem[ba + 6] { mem[S + sp] = a  sp = sp + 1  continue }
     if mem[b0 + 1] == 1 {
@@ -119,6 +135,7 @@ while sp > 0 {
         mem[b0 + 5] = mem[b0 + 5] + mem[ba + 5]
     } else {
         b = mem[b0 + 3]
+        if b < 0 { fi = b  call undefined }
         bb = b * 7
         if !mem[bb + 6] { mem[S + sp] = b  sp = sp + 1  continue }
         mem[b0 + 4] = (mem[ba + 4] + mem[bb + 4]) / 2

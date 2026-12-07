@@ -39,6 +39,30 @@ python3 piet.py solution-part2.png < input.txt
 python3 pietc.py --profile profile-part2.txt solution-part2.pal solution-part2.png
 ```
 
+### Troubleshooting part 2: the map
+
+On the real input `X` cannot be located: `X is -84,-101 from DNNBJ`, `DNNBJ is +461,-75 from HPNC`,
+and `HPNC` is never defined (283 of the 920 names are only referenced). The solutions now say so
+(`cannot locate X: it depends on the undefined node HPNC`) instead of printing garbage. Also,
+191 names are defined by more than one line.
+
+`plot-part2.png` (also Piet, compiled from `plot-part2.pal`) prints a 1:1 text map of every node
+that can be located, applying the rules in both directions (`A = B - d`, `B = 2C - A`, …) and
+merging all definitions of a name:
+
+- line 1: `origin MINX,MINY`; then the map, x left to right, y top to bottom, the first letter
+  of each node id at its position (trailing spaces are not printed);
+- one `WARNING: overlapping labels at x,y (col c, row r): A B …` line per shared cell
+  (the cell shows the node defined first); then `placed P of N nodes`.
+
+```sh
+python3 piet.py plot-part2.png < input.txt > input-plot.txt     # ~45 s
+./test-plot-part2.sh     # byte-identical to plot-reference-part2.py on random inputs
+python3 pietc.py --profile plot-profile-part2.txt plot-part2.pal plot-part2.png
+```
+
+`gen-plot-part2.py` makes inputs like the real one (duplicate and missing definitions, overlaps).
+
 ## The algorithm
 
 1. Parse every line into a 7-cell record `[name, kind, ref_a, ref_b, x, y, done]` on the heap.

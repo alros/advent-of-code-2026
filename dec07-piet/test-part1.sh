@@ -27,5 +27,8 @@ for n in 1 2 5 10 30 100 400; do
               "$(python3 reference-part1.py < "$tmp/in.txt")"
     done
 done
+printf 'SHOVEL is between Q and R\nR is at 1,1\n' > "$tmp/in.txt"
+check "undefined dependency" "$(python3 piet.py solution-part1.png < "$tmp/in.txt")" \
+      "cannot locate SHOVEL: it depends on the undefined node Q"
 echo "passed $pass, failed $fail"
 [ $fail -eq 0 ]

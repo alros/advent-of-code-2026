@@ -1,0 +1,296 @@
+# Advent of Code, December 7th, part 2 troubleshooting: a 1:1 text map of the nodes.
+# Compiled to Piet with:
+#   python3 pietc.py --profile profile-part2.txt plot-part2.pal plot-part2.png
+# Same output as plot-reference-part2.py (see there for the format).
+#
+# Heap layout (mem[]):
+#   nodes  : 10 cells each  [name, kind, ref_a, ref_b, dx, dy, known, x, y, node]
+#            the first n entries are the input lines (rules): kind 0 = at (x,y in dx,dy),
+#            1 = offset dx,dy from a, 2 = between a and b; `node` is the entry that holds
+#            the position of the rule's name (its first definition: a name can be
+#            defined by several lines); then room for 2n referenced-only names (kind 3)
+#   index  : M cells (power of two >= 6n), open addressing, node number + 1
+#   sorted : one cell per placed node: (key * nn + node), key = row * W + col
+
+# ---------------------------------------------------------------- parse
+n = 0
+wi = 0
+h = 0
+inw = 0
+second = 0
+n1 = 0
+n2 = 0
+s1 = 1
+s2 = 1
+while 1 {
+    c = readc()
+    if c > 32 {
+        h = h * 131 + c
+        inw = 1
+        if c >= '0' && c <= '9' {
+            if second { n2 = n2 * 10 + c - '0' } else { n1 = n1 * 10 + c - '0' }
+        } elif c == ',' {
+            second = 1
+        } elif c == '-' {
+            if second { s2 = -1 } else { s1 = -1 }
+        }
+    } else {
+        if inw {
+            if wi == 0 {
+                name = h
+            } elif wi == 2 {
+                if h == "at" { kind = 0 }
+                elif h == "between" { kind = 2 }
+                else { kind = 1  vx = s1 * n1  vy = s2 * n2 }
+            } elif wi == 3 {
+                if kind == 0 { vx = s1 * n1  vy = s2 * n2 }
+                elif kind == 2 { ra = h }
+            } elif wi == 4 {
+                if kind == 1 { ra = h }
+            } elif wi == 5 {
+                rb = h
+            }
+            wi = wi + 1
+            h = 0  inw = 0  second = 0  n1 = 0  n2 = 0  s1 = 1  s2 = 1
+        }
+        if c == 10 || c == -1 {
+            if wi > 0 {
+                alloc name  alloc kind  alloc ra  alloc rb  alloc vx  alloc vy
+                alloc 0  alloc 0  alloc 0  alloc 0
+                n = n + 1
+            }
+            wi = 0
+            if c == -1 { break }
+        }
+    }
+}
+
+# ---------------------------------------------------------------- node index
+i = 0
+while i < n * 20 { alloc 0  i = i + 1 }
+M = 1
+while M < 6 * n { M = M * 2 }
+T = hsize
+i = 0
+while i < M { alloc 0  i = i + 1 }
+
+# key -> fi (node number or -1); s = the slot where the search stopped
+def find {
+    s = key % M
+    while 1 {
+        e = mem[T + s]
+        if e == 0 { fi = -1  return }
+        if mem[(e - 1) * 10] == key { fi = e - 1  return }
+        s = (s + 1) % M
+    }
+}
+
+nodes = 0
+i = 0
+while i < n {
+    key = mem[i * 10]
+    call find
+    if fi < 0 { mem[T + s] = i + 1  fi = i  nodes = nodes + 1 }
+    mem[i * 10 + 9] = fi
+    i = i + 1
+}
+# references: name -> node number, creating referenced-only nodes on the way
+nn = n
+i = 0
+while i < n {
+    b0 = i * 10
+    k = mem[b0 + 1]
+    f = 2
+    while f < 4 {
+        if k == 2 || (k == 1 && f == 2) {
+            key = mem[b0 + f]
+            call find
+            if fi < 0 {
+                fi = nn
+                mem[T + s] = nn + 1
+                mem[nn * 10] = key
+                mem[nn * 10 + 1] = 3
+                nn = nn + 1
+                nodes = nodes + 1
+            }
+            mem[b0 + f] = fi
+        }
+        f = f + 1
+    }
+    i = i + 1
+}
+
+# ---------------------------------------------------------------- locate (both directions)
+i = 0
+while i < n {
+    b0 = i * 10
+    nb = mem[b0 + 9] * 10
+    if mem[b0 + 1] == 0 && !mem[nb + 6] {
+        mem[nb + 7] = mem[b0 + 4]
+        mem[nb + 8] = mem[b0 + 5]
+        mem[nb + 6] = 1
+    }
+    i = i + 1
+}
+changed = 1
+while changed {
+    changed = 0
+    i = 0
+    while i < n {
+        b0 = i * 10
+        k = mem[b0 + 1]
+        if k > 0 {
+            ba = mem[b0 + 2] * 10
+            nb = mem[b0 + 9] * 10
+            kc = mem[nb + 6]
+            ka = mem[ba + 6]
+            if k == 1 {
+                if ka && !kc {
+                    mem[nb + 7] = mem[ba + 7] + mem[b0 + 4]
+                    mem[nb + 8] = mem[ba + 8] + mem[b0 + 5]
+                    mem[nb + 6] = 1
+                    changed = 1
+                } elif kc && !ka {
+                    mem[ba + 7] = mem[nb + 7] - mem[b0 + 4]
+                    mem[ba + 8] = mem[nb + 8] - mem[b0 + 5]
+                    mem[ba + 6] = 1
+                    changed = 1
+                }
+            } else {
+                bb = mem[b0 + 3] * 10
+                kb = mem[bb + 6]
+                if !kc && ka && kb {
+                    mem[nb + 7] = (mem[ba + 7] + mem[bb + 7]) / 2
+                    mem[nb + 8] = (mem[ba + 8] + mem[bb + 8]) / 2
+                    mem[nb + 6] = 1
+                    changed = 1
+                } elif kc && ka && !kb {
+                    mem[bb + 7] = 2 * mem[nb + 7] - mem[ba + 7]
+                    mem[bb + 8] = 2 * mem[nb + 8] - mem[ba + 8]
+                    mem[bb + 6] = 1
+                    changed = 1
+                } elif kc && kb && !ka {
+                    mem[ba + 7] = 2 * mem[nb + 7] - mem[bb + 7]
+                    mem[ba + 8] = 2 * mem[nb + 8] - mem[bb + 8]
+                    mem[ba + 6] = 1
+                    changed = 1
+                }
+            }
+        }
+        i = i + 1
+    }
+}
+
+# ---------------------------------------------------------------- bounding box
+placed = 0
+i = 0
+while i < nn {
+    b0 = i * 10
+    if mem[b0 + 6] {
+        x = mem[b0 + 7]
+        y = mem[b0 + 8]
+        if placed == 0 || x < x0 { x0 = x }
+        if placed == 0 || y < y0 { y0 = y }
+        if placed == 0 || x > x1 { x1 = x }
+        placed = placed + 1
+    }
+    i = i + 1
+}
+if placed == 0 {
+    prints "origin -\nplaced 0 of "
+    printn nodes
+    prints " nodes\n"
+    halt
+}
+W = x1 - x0 + 1
+
+# ---------------------------------------------------------------- sort (insertion sort)
+A = hsize
+i = 0
+while i < nn {
+    b0 = i * 10
+    if mem[b0 + 6] {
+        v = ((mem[b0 + 8] - y0) * W + mem[b0 + 7] - x0) * nn + i
+        alloc v
+        j = hsize - 1
+        while j > A && mem[j - 1] > v {
+            mem[j] = mem[j - 1]
+            j = j - 1
+        }
+        mem[j] = v
+    }
+    i = i + 1
+}
+
+# ---------------------------------------------------------------- the map
+def first {
+    while h >= 131 { h = h / 131 }
+    return
+}
+def printname {
+    pw = 1
+    while pw * 131 <= h { pw = pw * 131 }
+    while pw > 0 { printc h / pw % 131  pw = pw / 131 }
+    return
+}
+
+prints "origin "
+printn x0
+printc ','
+printn y0
+printc 10
+row = 0
+col = 0
+last = -1
+p = A
+while p < hsize {
+    v = mem[p]
+    key = v / nn
+    if key != last {
+        y = key / W
+        x = key % W
+        while row < y { printc 10  row = row + 1  col = 0 }
+        while col < x { printc ' '  col = col + 1 }
+        h = mem[v % nn * 10]
+        call first
+        printc h
+        col = col + 1
+        last = key
+    }
+    p = p + 1
+}
+printc 10
+
+# ---------------------------------------------------------------- overlaps
+p = A
+while p < hsize {
+    key = mem[p] / nn
+    q = p + 1
+    while q < hsize && mem[q] / nn == key { q = q + 1 }
+    if q - p > 1 {
+        y = key / W
+        x = key % W
+        prints "WARNING: overlapping labels at "
+        printn x + x0
+        printc ','
+        printn y + y0
+        prints " (col "
+        printn x
+        prints ", row "
+        printn y
+        prints "):"
+        while p < q {
+            printc ' '
+            h = mem[mem[p] % nn * 10]
+            call printname
+            p = p + 1
+        }
+        printc 10
+    }
+    p = q
+}
+prints "placed "
+printn placed
+prints " of "
+printn nodes
+prints " nodes\n"

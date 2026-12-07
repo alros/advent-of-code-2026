@@ -12,7 +12,7 @@ Language
     mem[expr] = expr         heap store
     alloc expr               append a value to the heap (hsize += 1)
     x = readc()              read one char, -1 at end of input
-    printn expr / printc expr
+    printn expr / printc expr / prints "text"  (\n allowed)
     if expr { } elif expr { } else { }
     while expr { }   break   continue
     def name { ... return }  call name     (non-recursive subroutines)
@@ -76,7 +76,7 @@ def lex(src):
             body = ch[1:-1]
             toks.append(("num", ESC[body[1]] if body[0] == "\\" else ord(body)))
         elif st:
-            toks.append(("num", strhash(st[1:-1])))
+            toks.append(("str", st[1:-1]))
         elif ident:
             toks.append(("id", ident))
         else:
@@ -87,7 +87,7 @@ def lex(src):
 
 class Parser:
     KW = {"if", "elif", "else", "while", "break", "continue", "def", "call", "return",
-          "printn", "printc", "alloc", "halt", "mem", "readc"}
+          "printn", "printc", "prints", "alloc", "halt", "mem", "readc"}
 
     def __init__(self, toks):
         self.t, self.i = toks, 0
@@ -149,6 +149,11 @@ class Parser:
             return ("def", self.next()[1], self.block())
         if val == "call":
             return ("call", self.next()[1])
+        if val == "prints":
+            kind, text = self.next()
+            if kind != "str":
+                raise SyntaxError("prints needs a string literal")
+            return ("prints", text.replace("\\n", "\n"))
         if val in ("printn", "printc", "alloc"):
             return (val, self.expr())
         if val == "mem":
@@ -184,6 +189,8 @@ class Parser:
         if self.accept("!"):
             return ("not", self.unary())
         kind, val = self.next()
+        if kind == "str":
+            return ("num", strhash(val))
         if kind == "num":
             return ("num", val)
         if val == "(":
@@ -484,6 +491,10 @@ class Compiler:
             self.store_var(st[1], 0)
             self.end(("jump", join))
             self.cur = join
+        elif k == "prints":
+            for ch in st[1]:
+                self.const(ord(ch))
+                self.emit("out_char")
         elif k in ("printn", "printc"):
             self.expr(st[1], 0)
             self.emit("out_num" if k == "printn" else "out_char")
