@@ -1,6 +1,6 @@
 # December 8th in Funciton
 
-`solution-part1.fnc` is the solution, in [Funciton](https://esolangs.org/wiki/Funciton): a
+`solution-part1.fnc` and `solution-part2.fnc` are the solutions, in [Funciton](https://esolangs.org/wiki/Funciton): a
 language whose programs are drawn with box-drawing characters and look a bit like circuit
 diagrams. Its only datatype is the arbitrary-size integer (strings are integers too, 21 bits per
 character), and it has six built-in operations (NAND, less-than, shift-left, stdin, function call
@@ -9,27 +9,33 @@ that is itself written in Funciton.
 
 - `solution-part1.fnc` — the program: 4 boxes of "code" (`φ` parses a `Label: value` line, `σ` is
   one loop, `ω` loops until the text is long enough, then the main program).
-- `solution-part1.sh [input-file]` — runs it on `input.txt` (default) or the given file; the
-  program itself reads stdin.
+- `solution-part2.fnc` — part 2: 7 boxes (`φ` again, `ι`/`√` integer square root, `μ` one step
+  back, `ρ` position → seed position, `π` the password, then the main program).
+- `solution-part1.sh` / `solution-part2.sh [input-file]` — run them on `input.txt` (default) or
+  the given file; the programs themselves read stdin.
 - `funciton.py` — a homemade Funciton interpreter in Python: a port of the parser and the
   evaluation rules of the [official C# interpreter](https://codeberg.org/Timwi/Funciton) (lazy,
   NAND short-circuits on its first operand, lambdas are closures identified by integers).
   `python3 funciton.py [-s<string>|-i<int>] files-or-dirs...`
 - `lib/` — the official standard library (FncLib, MIT licence, `lib/LICENCE.md`), copied unchanged
   from codeberg.org/Timwi/Funciton at commit `7a0597c`.
-- `reference-part1.py < input` — Python reference.
-- `gen-part1.py MAXSTART SEED [crlf|nonl]` — random puzzles.
+- `reference-part1.py < input`, `reference-part2.py < input` — Python references
+  (`reference-part2.py --check` compares its shortcut with the brute-force text).
+- `gen-part1.py MAXSTART SEED [crlf|nonl]` — random puzzles (used by both tests).
 - `test-part1.sh` — the examples in `examples-part1/` (also with CRLF and without the trailing
   newline) and 36 random puzzles, against the reference (~2 min).
+- `test-part2.sh` — the same for part 2: `examples-part2/` and 9 random puzzles (~5 min).
 
 Run:
 
 ```sh
 ./solution-part1.sh          # ~8 s
+./solution-part2.sh          # ~30 s
 ./test-part1.sh
+./test-part2.sh
 ```
 
-## The program
+## The program (part 1)
 
 ```
 seed, start, length = the three fields of stdin           (φ, three times, and ◁ to parse the numbers)
@@ -67,6 +73,65 @@ to let two wires cross.
           │                                     │
           └─────────────────────────────────────┘
 ```
+
+## The program (part 2)
+
+With 100000000000000 added to the start, the text cannot be built: it would need about 14
+million loops and 10¹⁴ characters. Each password letter is instead traced back to the seed.
+Position `p` past the seed (offset `m = p − L`, with `L` the seed length) was added by the loop
+`N = (1 + √(8m + 1)) ÷ 2`, whose block starts at offset `T = N(N − 1) ÷ 2` and is the reversed
+copy of positions `N − 1 … 2N − 2`. The position therefore becomes `2N − 2 − (m − T)`, which is
+much smaller (about √(2p)). Repeat until it falls inside the seed; that takes at most 7 steps.
+
+```
+start, length = fields 2 and 3 of stdin
+print π(start + 100000000000000 − 1, length)
+
+π(pos, len) = len ? seed[ρ(pos)] ‼ π(pos + 1, len − 1) : 0
+ρ(p)        = L > p ? p : ρ(μ(p − L))                    (seed and L re-read from stdin)
+μ(m)        = (N + N) + N(N − 1) ÷ 2 + (¬m − 1)          (¬m − 1 = −m − 2)
+√(n)        = ι(n, n)
+ι(n, x)     = y < x ? ι(n, y) : x,   y = (x + n ÷ x) ÷ 2  (Newton)
+```
+
+The library has no square root, so `ι` is Newton's method. The stdin box can be used inside any
+function, so `ρ` and `π` read the seed themselves instead of passing it around. This is `ρ`: `>`
+takes its first operand on the right, and the two `φ … ℓ` columns are the seed length, read once
+for the comparison and once for `p − L`:
+
+```
+  ╔═══╗       ╓───╖           ╔═══╗
+  ║   ║       ║ ρ ║           ║   ║
+  ╚═╤═╝       ╙─┬─╜           ╚═╤═╝
+  ┌─┴─╖         │             ┌─┴─╖
+  │ φ ╟─┐  ┌────┴┐            │ φ ╟─┐
+  ╘═╤═╝ ├─┐│     │            ╘═╤═╝ ├─┐
+  ┌─┴─╖ └─┘│    ┌┴────┐       ┌─┴─╖ └─┘
+  │ ℓ ║    │    │     │       │ ℓ ║
+  ╘═╤═╝    │    │     │       ╘═╤═╝
+  ┌─┴─╖    │    │     │         │
+  │ − ║    │    │     │         │
+  ╘═╤═╝    │    │     │         │
+    │      │    │     │         │
+    │ ┌───╖│    │     │         │
+    └─┤ + ╟┘    │     │         │
+      ╘═╤═╝     │     │         │
+      ┌─┴─╖     │     │ ┌───╖   │
+      │ μ ║     │     └─┤ > ╟───┘
+      ╘═╤═╝     │       ╘═╤═╝
+      ┌─┴─╖     │         │
+      │ ρ ║     │         │
+      ╘═╤═╝     │         │
+        │     ┌─┴─╖       │
+        └─────┤ ? ╟───────┘
+              ╘═╤═╝
+                │
+```
+
+A NOT gate is a NAND whose two inputs are the same wire. A splitter feeds its two outputs into a
+NAND: `┌┴┐` over `└┬┘`. `μ` uses one for `¬m`, and `ι` uses one to turn `y < x` into `y ≥ x`.
+
+## Drawing pitfalls
 
 Things that are easy to get wrong when drawing Funciton:
 
