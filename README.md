@@ -1,7 +1,7 @@
 # 🎄 Advent of Code 2026 🎄
 
-![Stars](https://img.shields.io/badge/stars%20⭐-14-yellow)
-![Days Completed](https://img.shields.io/badge/days%20completed-7-green)
+![Stars](https://img.shields.io/badge/stars%20⭐-16-yellow)
+![Days Completed](https://img.shields.io/badge/days%20completed-8-green)
 ![Days Partially Completed](https://img.shields.io/badge/days%20partially%20completed-0-silver)
 
 I’ve been doing [Advent of Code](https://adventofcode.com) for fun for many years (for example, in [2022](https://github.com/alros/advent-of-code-2022), [2023](https://github.com/alros/advent-of-code-2023), and [2024](https://github.com/alros/advent-of-code-2024)). This year, I decided to try something different: solving it with esoteric languages and AI.
@@ -19,6 +19,7 @@ In case that wasn’t clear, I have no idea how to program in the languages used
 - December 5th [in Befunge](#december-5th).
 - December 6th [in Whitespace](#december-6th).
 - December 7th [in Piet](#december-7th).
+- December 8th [in Funciton](#december-8th).
 
 ## December 1st
 
@@ -129,3 +130,28 @@ Part 1 went well in a few minutes, but part 2 was messy. After a bit of troubles
 Piet code is a bitmap. The solution of December 07th is:
 
 ![solution](./dec07-piet/solution-generic.png)
+
+## December 8th
+
+Implemented in [Funciton](https://esolangs.org/wiki/Funciton) -> [solution](./dec08-funciton).
+
+Programs in Funciton look a bit like circuit diagrams, for example:
+
+```funciton
+              ╓───╖
+              ║ φ ║
+              ╙─┬─╜
+ ╔══════════╗ ┌─┴─╖
+ ║ 67108922 ╟─┤ ǂ ╟─┐
+ ╚══════════╝ ╘═╤═╝ │
+                ├─┐ │
+                └─┘ │
+         ╔════╗   ┌─┴─╖
+         ║ 10 ╟───┤ ǂ ╟────
+         ╚════╝   ╘═╤═╝
+           ╔════╗ ┌─┴─╖
+           ║ 13 ╟─┤ ǂ ╟─┐
+           ╚════╝ ╘═╤═╝ │
+                    │   ├─┐
+                    │   └─┘
+```
