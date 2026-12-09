@@ -16,6 +16,9 @@ program that is not polite enough (under 1/5 `PLEASE`) or too polite (over 1/3).
   INTERCAL-72 statements plus `COME FROM`, with C-INTERCAL rules for character I/O, politeness,
   the NEXT stack (80 entries) and error codes. `python3 intercal.py [-t] prog.i [lib.i...]`
 - `reference-part1.py < input` — Python reference (`--grid` also prints the resolved board).
+- `reference-part2.py < input` — part 2, in Python only for now (no INTERCAL version yet):
+  `--grid` also prints the solved board, statistics go to stderr. See [Part 2](#part-2).
+- `examples-part2/` — the part 2 examples, expected answer after the last `-` in the name.
 - `gen-part1.py HEIGHT WIDTH SEED [DAMAGE%] [crlf|nonl|chaos]` — random boards: 2×2 loops
   merged at random (every trace has exactly two connections) with damaged tiles, or `chaos`
   boards of random characters that may contradict themselves.
@@ -28,9 +31,37 @@ program that is not polite enough (under 1/5 `PLEASE`) or too polite (over 1/3).
 Run:
 
 ```sh
-./solution-part1.sh          # ~10 s for a 140×140 board
+./solution-part1.sh                        # part 1 in INTERCAL, ~10 s for a 140×140 board
 ./test-part1.sh
+./reference-part2.py < input.txt           # part 2 (Python), well under a second
+./reference-part2.py --grid < input.txt    # part 2, also printing the solved board
 ```
+
+## Part 2
+
+All traces must form one single circuit. The program models the connections between
+neighbouring tiles instead of the tiles: each connection is on, off or unknown, and a tile's
+shape follows from its four connections.
+
+1. **Rules**, through a work queue so a change only re-checks the tiles it touches:
+   - a tile with 2 connections on has the others off; a tile with only 2 connections that are
+     not off has both on;
+   - no early loop: a connection that would join the two ends of the same path piece is off,
+     unless it is the very last one. `partner[end]` holds the other end of each piece, so this
+     costs a few lookups.
+2. **Probing**: a connection whose one value leads to a contradiction gets the other value.
+3. **Search** (depth-first, with an undo log) for anything still undecided, checking that every
+   tile can still reach the others. It keeps going after the first solution, to make sure the
+   answer is unique.
+
+On the real input (140×140, 67% damaged) the rules alone decide all 36,631 connections in
+0.01 s: probing and search never make a guess, and there is exactly one solution. Random boards
+with heavy damage are different: they have many solutions and the search can take minutes, but
+a puzzle with a single answer is much more constrained.
+
+The INTERCAL version is still to be written. It only needs the rules: the part 1 machinery
+(reading, the bordered grid, the `+1`/`-1` tables, the decimal printing) plus the `partner`
+table.
 
 ## The program
 
