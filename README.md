@@ -161,7 +161,7 @@ Programs in Funciton look a bit like circuit diagrams, for example:
 
 Implemented in [Intercal](https://en.wikipedia.org/wiki/INTERCAL) -> [solution](./dec09-intercal).
 
-Intercal is an old (the oldest?) esoland and it's a parody of the languages of the '60s/'70s.
+Intercal is an old (the oldest?) esolang and it's a parody of the languages of the '60s/'70s.
 
 It looks like this
 
