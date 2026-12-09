@@ -1,7 +1,7 @@
 # 🎄 Advent of Code 2026 🎄
 
-![Stars](https://img.shields.io/badge/stars%20⭐-16-yellow)
-![Days Completed](https://img.shields.io/badge/days%20completed-8-green)
+![Stars](https://img.shields.io/badge/stars%20⭐-18-yellow)
+![Days Completed](https://img.shields.io/badge/days%20completed-9-green)
 ![Days Partially Completed](https://img.shields.io/badge/days%20partially%20completed-0-silver)
 
 I’ve been doing [Advent of Code](https://adventofcode.com) for fun for many years (for example, in [2022](https://github.com/alros/advent-of-code-2022), [2023](https://github.com/alros/advent-of-code-2023), and [2024](https://github.com/alros/advent-of-code-2024)). This year, I decided to try something different: solving it with esoteric languages and AI.
@@ -20,6 +20,7 @@ In case that wasn’t clear, I have no idea how to program in the languages used
 - December 6th [in Whitespace](#december-6th).
 - December 7th [in Piet](#december-7th).
 - December 8th [in Funciton](#december-8th).
+- December 9th [in Intercal](#december-9th).
 
 ## December 1st
 
@@ -155,3 +156,23 @@ Programs in Funciton look a bit like circuit diagrams, for example:
                     │   ├─┐
                     │   └─┘
 ```
+
+## December 9th
+
+Implemented in [Intercal](https://en.wikipedia.org/wiki/INTERCAL) -> [solution](./dec09-intercal).
+
+Intercal is an old (the oldest?) esoland and it's a parody of the languages of the '60s/'70s.
+
+It looks like this
+
+```intercal
+  DO ,1 <- #255
+  DO ,2 <- #255
+  DO ,1 SUB #35 <- #0
+  DO ,2 SUB #35 <- #1
+  DO ,1 SUB #46 <- #16
+```
+
+Bonus: this is the solution of part 2, represented as a GIF
+
+![day 9th](./dec09-intercal/part2.gif)
