@@ -1,6 +1,6 @@
 # December 9th in INTERCAL
 
-`solution-part1.i` is the solution, in [INTERCAL](https://esolangs.org/wiki/INTERCAL) (Don Woods
+`solution-part1.i` and `solution-part2.i` are the solutions, in [INTERCAL](https://esolangs.org/wiki/INTERCAL) (Don Woods
 and James Lyon, 1972, "Compiler Language With No Pronounceable Acronym"): no `if`, no `goto`, no
 arithmetic, 16-bit (`.1`) and 32-bit (`:1`) variables, arrays (`,1`), and five operators: mingle
 `$` (interleave the bits of two numbers), select `~` (pick the bits under a mask and pack them),
@@ -9,21 +9,25 @@ and the unary `&` `V` `?` (AND / OR / XOR of each bit with its neighbour). Contr
 last one) and `FORGET n`. Statements start with `DO` or `PLEASE`, and the compiler rejects a
 program that is not polite enough (under 1/5 `PLEASE`) or too polite (over 1/3).
 
-- `solution-part1.i` — the program.
-- `solution-part1.sh [input-file]` — runs it on `input.txt` (default) or the given file; the
-  program itself reads stdin.
+- `solution-part1.i`, `solution-part2.i` — the programs.
+- `solution-part1.sh`, `solution-part2.sh [input-file]` — run them on `input.txt` (default) or
+  the given file; the programs themselves read stdin.
 - `intercal.py` — a homemade INTERCAL interpreter in Python (no INTERCAL compiler was installed).
   INTERCAL-72 statements plus `COME FROM`, with C-INTERCAL rules for character I/O, politeness,
   the NEXT stack (80 entries) and error codes. `python3 intercal.py [-t] prog.i [lib.i...]`
 - `reference-part1.py < input` — Python reference (`--grid` also prints the resolved board).
-- `reference-part2.py < input` — part 2, in Python only for now (no INTERCAL version yet):
-  `--grid` also prints the solved board, statistics go to stderr. See [Part 2](#part-2).
+- `reference-part2.py < input` — Python reference for part 2: the same rules, plus probing and
+  a search with a uniqueness check (see [Part 2](#part-2)). `--grid` also prints the solved
+  board, `--rules-only` stops after the rules like the INTERCAL program; statistics on stderr.
 - `examples-part2/` — the part 2 examples, expected answer after the last `-` in the name.
-- `gen-part1.py HEIGHT WIDTH SEED [DAMAGE%] [crlf|nonl|chaos]` — random boards: 2×2 loops
-  merged at random (every trace has exactly two connections) with damaged tiles, or `chaos`
-  boards of random characters that may contradict themselves.
+- `gen-part1.py HEIGHT WIDTH SEED [DAMAGE%] [crlf|nonl|chaos|single]` — random boards: 2×2
+  loops merged at random (every trace has exactly two connections) with damaged tiles, `chaos`
+  boards of random characters that may contradict themselves, or `single` boards where all the
+  loops are merged into one circuit (part 2).
 - `test-part1.sh` — the examples in `examples-part1/` (also with CRLF and without the final
   newline) and 80 random boards against the reference (~2 min).
+- `test-part2.sh` — the part 2 examples (same variants), a 3×3 square and about 30 random
+  single-circuit boards up to 40×40, against `reference-part2.py --rules-only` (~1 min).
 - `test-interpreter.py path/to/syslib.i` — checks the interpreter by running the C-INTERCAL
   system library (add, subtract, multiply, divide, 16 and 32 bits, 449 checks) against Python.
   syslib.i is GPL and is not included here; it is `pit/lib/syslib.i` in the C-INTERCAL sources.
@@ -31,39 +35,56 @@ program that is not polite enough (under 1/5 `PLEASE`) or too polite (over 1/3).
 Run:
 
 ```sh
-./solution-part1.sh                        # part 1 in INTERCAL, ~10 s for a 140×140 board
+./solution-part1.sh          # part 1, ~10 s for a 140×140 board
+./solution-part2.sh          # part 2, ~22 s for a 140×140 board
 ./test-part1.sh
-./reference-part2.py < input.txt           # part 2 (Python), well under a second
-./reference-part2.py --grid < input.txt    # part 2, also printing the solved board
+./test-part2.sh
+./reference-part2.py --grid < input.txt    # Python cross-check, also printing the solved board
 ```
 
 ## Part 2
 
-All traces must form one single circuit. The program models the connections between
+All traces must form one single circuit. Both programs model the connections between
 neighbouring tiles instead of the tiles: each connection is on, off or unknown, and a tile's
-shape follows from its four connections.
+shape follows from its four connections. Two rules decide them:
 
-1. **Rules**, through a work queue so a change only re-checks the tiles it touches:
-   - a tile with 2 connections on has the others off; a tile with only 2 connections that are
-     not off has both on;
-   - no early loop: a connection that would join the two ends of the same path piece is off,
-     unless it is the very last one. `partner[end]` holds the other end of each piece, so this
-     costs a few lookups.
-2. **Probing**: a connection whose one value leads to a contradiction gets the other value.
-3. **Search** (depth-first, with an undo log) for anything still undecided, checking that every
-   tile can still reach the others. It keeps going after the first solution, to make sure the
-   answer is unique.
+- **two per tile:** a tile with 2 connections on has the others off; a tile with only 2
+  connections that are not off has both on;
+- **no early loop:** a connection joining the two ends of the same path piece is off, unless it
+  is the very last one. `partner` holds the other end of each piece, so this costs a few lookups
+  each time a connection is turned on.
 
-On the real input (140×140, 67% damaged) the rules alone decide all 36,631 connections in
-0.01 s: probing and search never make a guess, and there is exactly one solution. Random boards
-with heavy damage are different: they have many solutions and the search can take minutes, but
-a puzzle with a single answer is much more constrained.
+On the real input (140×140, 67% damaged) these rules alone decide every connection, and the
+Python reference confirms with a search that there is exactly one solution.
 
-The INTERCAL version is still to be written. It only needs the rules: the part 1 machinery
-(reading, the bordered grid, the `+1`/`-1` tables, the decimal printing) plus the `partner`
-table.
+`solution-part2.i` reuses part 1 for reading, the bordered grid, the `+1`/`-1` tables and the
+sums and decimal printing. What changes:
 
-## The program
+- **Connections.** `,24 SUB r c` is the connection right of tile `r c`, `,25 SUB r c` the one
+  below: 0 off, 1 unknown, 3 on. So the border and the obstructions are off without being set.
+- **Start.** While the grid is filled, each connection gets what its two tiles say about it
+  (`,32 SUB side code`: off if either says off, on if one says on). A second pass then joins the
+  path pieces for every connection that is on. It has to wait until all connections exist:
+  turning one off before it is created would be undone when it is created.
+- **The rules, without comparisons.** A tile's four connections mingled together,
+  `'"up$right"$"down$left"'`, give 8 bits: `~#240` selects those that are on, `~#15` those not
+  off, and `x~x` is 2^count − 1, so "exactly two" is "equals 3". Two tables built at start-up
+  from that say, for each of the 256 values, "turn the unknowns off" (`,28`) or "turn them on"
+  (`,29`). Turning an unknown off needs no test either: `'x$x'` with `x = value~#2` maps 1 to 0
+  and keeps 3.
+- **Turning a connection on** is routine `(800)`: it sets the connection, joins the two pieces
+  in `,26`/`,27` (row and column of the other end), and if the two new ends are neighbours and
+  more than one connection is still missing, turns the connection between them off.
+- Row-major passes repeat until one changes nothing; the shape of each tile is read from its
+  connections for the sum (`,3` is the print time by connections).
+
+The Python reference adds two steps the real input does not need, for boards the rules cannot
+finish: **probing** (a connection whose one value leads to a contradiction gets the other) and a
+**depth-first search** with an undo log, checking that every tile can still reach the others and
+looking for a second solution. On random heavily damaged boards (many solutions) that search
+can take minutes; a puzzle with a single answer is much more constrained.
+
+## The program (part 1)
 
 INTERCAL has no comparison and no addition, so almost everything is a table lookup:
 

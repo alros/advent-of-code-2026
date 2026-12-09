@@ -9,7 +9,9 @@ Model: every pair of neighbouring non-obstruction tiles shares a connection, on 
 3. depth-first search for what is left (branch on the most constrained tile, undo log),
    with a check that every tile can still reach every other; it goes on looking for a
    second solution to make sure the answer is unique.
-Usage: reference-part2.py [--grid] < input      (statistics on stderr)
+--rules-only stops after step 1 and counts only the tiles it decided (this is what
+solution-part2.i does).
+Usage: reference-part2.py [--grid] [--rules-only] < input      (statistics on stderr)
 """
 import sys
 import time
@@ -199,7 +201,7 @@ class Board:
                 return
             self.stats['backtracks'] += 1
 
-    def solve(self):
+    def rules(self):
         q = []
         for i in range(len(self.open)):
             ch = self.g[i // self.w][i % self.w]
@@ -213,6 +215,9 @@ class Board:
                 q.append(i)
         self.propagate(q)
         self.stats['unknown_after_rules'] = self.E.count(-1)
+
+    def solve(self):
+        self.rules()
         mark = len(self.trail)
         self.probe()
         self.stats['unknown_after_probing'] = self.E.count(-1)
@@ -230,8 +235,8 @@ class Board:
                 i = r * self.w + c
                 if not self.open[i]:
                     row += '#'
-                else:
-                    row += SHAPE[tuple(int(e >= 0 and sol[e] == 1) for e in self.cedge[i])]
+                else:     # '.' when not decided (only with --rules-only)
+                    row += SHAPE.get(tuple(int(e >= 0 and sol[e] == 1) for e in self.cedge[i]), '.')
             rows.append(row)
         return rows
 
@@ -240,7 +245,11 @@ def main():
     g = [l.rstrip('\r') for l in sys.stdin.read().split('\n') if l.strip()]
     t0 = time.time()
     b = Board(g)
-    sols = b.solve()
+    if '--rules-only' in sys.argv:
+        b.rules()
+        sols = [b.E]
+    else:
+        sols = b.solve()
     b.stats['solutions'] = len(sols) if len(sols) < 2 else '2 or more'
     b.stats['seconds'] = round(time.time() - t0, 1)
     print(b.stats, file=sys.stderr)
