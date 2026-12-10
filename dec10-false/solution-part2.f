@@ -2,104 +2,220 @@
   a region at once (a robot facing a wall stays put); print the product over the regions of the
   shortest sequence after which every robot stands on a shelter.
 
-  Breadth-first search over the joint state of the robots, a whole level at a time, in bits.
-  As in part 1, a region is three big integers with one bit per tile (g walkable, r robots,
-  s shelters), the tile above P is P/q, below P*q, left P/2, right P*2.
-  Robot i only ever moves inside its own maze, so it gets that maze's bounding box: h_i rows
-  of w_i tiles, R_i = h_i*w_i local positions.  The joint state "robot i at local position l_i
-  for every i" is the single bit 2^(sum l_i*D_i), D_i = R_0*...*R_(i-1), of a space of
-  Dk = R_0*...*R_(k-1) bits, so a SET of joint states is one big integer.  One instruction,
-  say right, applied to a set F: for every robot, A = F & J_i (the states where robot i has a
-  free tile on its right), F = (F - A) | A*2^D_i (or: two states can merge into one, when a
-  robot blocked by a wall is caught up).  A level of the search is four such sweeps.
+  A region is three big integers with one bit per tile, as in part 1: g walkable, r robots,
+  s shelters; the tile above P is P/q, below P*q, left P/2, right P*2.  Every robot lives in its
+  own maze; all of them get a box of the same size (u rows of w tiles, R = u*w local positions,
+  the largest maze's height and width), and local masks with bit l = local position l.
 
-  Stack layout (nothing else is kept on the stack while it is in use, so the depth of every
-  entry is known and read with pick):
-    record 1, per robot, from the box: c_up c_down c_left c_right shelters start w R
-                                       (local masks, bit l = local position l)
-    record 2, per robot, in joint space: J_up J_down J_left J_right 2^D_i 2^(w_i*D_i)
-  Errors: two robots in one maze (the puzzle does not say what a collision does), or no
-  sequence at all.
+  Few robots (at most 2, or R^k <= 2^24): breadth-first search over the joint state, a whole
+  level at a time.  The joint state "robot i at l_i" is bit sum l_i*R^i, so a set of states is
+  one integer, and an instruction is, per robot, A = F & J_i, F = (F - A) | A*2^(step*R^i).
+
+  More robots: IDA*.  A depth-first search with a budget B, cut where depth + h > B, B raised
+  until a solution appears.  h is the largest exact answer over the pairs of robots (a sequence
+  that solves all robots solves every pair, so h never overestimates, and it is tight).  For each
+  pair, a backward search from the goal over the R*R pair states, again on bits (preimage of a
+  move: ((X op M) & C) | (X & ~C)), gives the balls Ball(0..L): pair states at most r steps from
+  done.  A state at depth d survives iff every pair's bit P_i*S_j lies in Ball(min(B-d, L)),
+  where P_i = 2^l_i and S_j = 2^(R*l_j) are carried by the search for each robot.
+
+  Stack (nothing else is on it, so every entry is read with pick at a computed depth):
+    6 per robot      c_up c_down c_left c_right shelter start      (local masks)
+    3                2^w 2^R 2^(R*w)
+    BFS:   6 per robot   J_up J_down J_left J_right 2^(R^i) 2^(w*R^i)    (joint masks)
+    IDA*: 10 per robot   the local masks as digit 0 (4 moves, shelter) and as digit 1 of a pair
+          L+1 per pair   Ball(0) .. Ball(L)
+          then the search: per level the state (P_i S_i per robot) and the direction counter.
+  Errors: two robots in one maze (1).
 
   Variables: g r s q h  region, m product, c error;  functions f finish region, y end of line,
-  z new region, x local mask, t stretch, j joint mask;  everything else is scratch. }
+  z new region, b maze and box of robot a, x local mask, t stretch, p preimage, d search step,
+  r (inside f) pair ball step;  everything else is scratch. }
 
-{ x: ( Y -- L )  bits of the box (base a = 2^(top-left tile), l rows, u columns, e = 2^u-1)
-  of the region mask Y, as a local mask with row stride u }
-[ 0n: 0k: a;o: 1w:
-  [l;k;>][ $o;/e;& w;* n;+n:  o;q;*o:  w;e;1+*w:  k;1+k: ]#
-  % n;
+{ b: maze of robot a -> v, its box: first row k, rows l, first column j, columns e }
+[ a;v: [v;$2*|v;2/|v;q;*|v;q;/|g;& $v;=~ \v:][]#
+  v;r;& a;=~[1c:]?
+  1_k: 0e: 1h: 0o:
+  [v;h;/0=~][ v;h;/q;1-& $0=~[ k;0>~[e;k:]? e;l: o;|o: 0]? % h;q;*h: e;1+e: ]#
+  l;k;-1+l:
+  0j: [o;1&0=][o;2/o: j;1+j:]#
+  0e: [o;0=~][o;2/o: e;1+e:]#
+]b:
+
+{ x: ( Y -- L )  the box (base o = 2^(top-left tile), u rows, k = 2^w-1) of region mask Y,
+  as a local mask with row stride w }
+[ 0e: 0l: o;h: 1j:
+  [u;l;>][ $h;/k;& j;* e;+e:  h;q;*h:  j;k;1+*j:  l;1+l: ]#
+  % e;
 ]x:
 
 { t: ( m -- m' )  bit l of m becomes bit l*D (e = 2^D) }
-[ 0w: 1l:
-  [$0=~][ $1&[l;w;+w:]? 2/ l;e;*l: ]#
-  % w;
+[ 0j: 1s:
+  [$0=~][ $1&[s;j;+j:]? 2/ s;e;*s: ]#
+  % j;
 ]t:
 
-{ j: ( m -- J )  the joint states whose digit i is in local mask m: stretch, then fill every
-  value of the lower digits (k = 2^D_i - 1) and of the higher ones (o = (2^Dk-1)/(2^D_(i+1)-1)) }
-[ t;! k;* o;* ]j:
+{ p: ( X C M -- X' )  preimage of X under one robot's move in direction o (C: it can move,
+  M: the shift; odd directions multiply, so their preimage divides) }
+[ 2ø\ o;1&[/]? o;1&0=[*]? 1ø& @@ ~& | ]p:
+
+{ d: one node of the IDA* search: the state is on top, a = stack height, h = depth,
+  q = budget, n robots, l = L, u = found.  6n: index of the constants, 16n+3: of the balls }
+[ 1_s: 0i:
+  [n;i;>][ n;i;-1-2*1+ø  i;6*4+ a;\-ø  &0=[0s:]?  i;1+i: ]#
+  s;[1_u:]?
+  s;~[
+    q;h;- $l;>[%l;]? w:
+    0s: 0k: 0i:
+    [n;1-i;>][
+      i;1+j:
+      [n;j;>][
+        n;i;-1-2*1+ø  n;j;-1-2*1+ø  *
+        n;16*3+ k;l;1+*+ w;+  a;\-ø
+        &0=[1_s:]?
+        k;1+k: j;1+j:
+      ]#
+      i;1+i:
+    ]#
+    s;~[
+      0
+      [4 1ø> u;0=&][
+        $o: 0v: 0i:
+        [n;i;>][
+          n;2*ø
+          i;6*o;+ a;2+i;2*+1-\-ø
+          1ø&0=~ $w: [1_v:]?
+          w;[ o;1>[2]? o;1>~[n;6* a;1+i;2*+\-ø]? o;1&[*]? o;1&0=[/]? ]?
+          n;2*ø
+          w;[ o;1>[n;6*1+ a;2+i;2*+\-ø]? o;1>~[n;6*2+ a;2+i;2*+\-ø]? o;1&[*]? o;1&0=[/]? ]?
+          i;1+i:
+        ]#
+        v;[ a;n;2*1++a: h;1+h: d;! h;1-h: a;n;2*1+-a: ]?
+        n;2*[$0>][1-\%]#%
+        1+
+      ]#
+      %
+    ]?
+  ]?
+]d:
 
 { f: finish a region (stack empty on entry and exit) }
 [
-  { pass 1: per robot, flood its maze, find the box, push record 1 }
-  r;p: 0i: 1d:
-  [p;0=~][
-    p;$_&b: p;b;-p:
-    b;v: [v;$2*|v;2/|v;q;*|v;q;/|g;& $v;=~ \v:][]#
-    v;r;& b;=~[1c:]?
-    1a: 0e: 1_k: 0l: 0w:
-    [h;e;>][ v;a;/q;1-& $0=~[ k;0>~[e;k:]? e;l: w;|w: 0]? % a;q;*a: e;1+e: ]#
-    0o: [w;1&0=][w;2/w: o;1+o:]#
-    0u: [w;0=~][w;2/w: u;1+u:]#
-    l;k;-1+l:
-    1a: [k;0>][a;q;*a: k;1-k:]# [o;0>][a;2*a: o;1-o:]#
-    1e: u;[$0>][1- e;2*e:]#% e;1-e:
-    g;q;*g;& v;& x;!   g;q;/g;& v;& x;!   g;2*g;& v;& x;!   g;2/g;& v;& x;!
-    s;v;& x;!  b;x;!  u;  l;u;*
-    i;1+i:
-  ]#
-  i;n:
+  { robots, and the largest maze: u rows, w columns }
+  r;i: 0n: 0u: 0w:
+  [i;0=~][ i;$_&a: i;a;-i: b;! l;u;>[l;u:]? e;w;>[e;w:]? n;1+n: ]#
 
-  { 2^Dk, by raising 2 to each R_i in turn }
-  2e: 0i:
-  [n;i;>][ n;8* i;8*- 8- ø w: 1[w;0=~][e;* w;1-w:]# e: i;1+i: ]#
-  e;1-a:
-
-  { pass 2: record 2 per robot; u = goal states, v = start state }
-  a;u: 1v: 2e: 0i:
-  [n;i;>][
-    n;8* i;2*- 1- b:
-    b;7-ø w: 1[w;0=~][e;* w;1-w:]# p:
-    e;1-k:  a;p;1-/o:
-    b;4-ø j;! u;&u:
-    b;5-ø t;! v;*v:
-    b;ø j;!  b;ø j;!  b;ø j;!  b;ø j;!
-    e;
-    b;1-ø w: 1[w;0=~][e;* w;1-w:]#
-    p;e: i;1+i:
+  { 6 local masks per robot }
+  r;i:
+  [i;0=~][
+    i;$_&a: i;a;-i: b;!
+    1o: [k;0>][o;q;*o: k;1-k:]# [j;0>][o;2*o: j;1-j:]#
+    1k: w;[$0>][1- k;2*k:]#% k;1-k:
+    g;q;*g;&v;&x;!  g;q;/g;&v;&x;!  g;2*g;&v;&x;!  g;2/g;&v;&x;!  s;v;&x;!  a;x;!
   ]#
 
-  { the search: p frontier, v visited, d steps }
-  v;p: 0d:
-  [p;u;&0= p;0=~ &][
-    0o: 0l:
-    [4l;>][
-      p;k: 0i:
-      [n;i;>][
-        n;6*1- i;6*- l;- ø k;& w:
-        n;6*1- i;6*- 5 l;2/- - ø b:
-        k;w;- l;1&[w;b;*]? l;1&0=[w;b;/]? | k:
-        i;1+i:
-      ]#
-      o;k;|o: l;1+l:
+  { constants 2^w 2^R 2^(Rw); g: breadth-first (few robots) or IDA* }
+  u;w;*r:
+  1 w;[$0>][1-\2*\]#%
+  1 r;[$0>][1-\2*\]#% $e:
+  1 w;[$0>][1-\e;*\]#%
+  n;2>~ 1 n;[$0>][1-\r;*\]#% 16777216>~ | g:
+
+  g;[
+    { 2^(R^k), then per robot the joint masks; u goal states, v start state }
+    n;6*2+h:
+    2e: n;[$0>][1- 1 r;[$0>][1-\e;*\]#% e:]#%
+    e;1-a:
+    a;u: 1v: 2e: 0i:
+    [n;i;>][
+      1 r;[$0>][1-\e;*\]#% l:
+      e;1-k:  a;l;1-/o:
+      h;4-ø t;! k;*o;* u;&u:
+      h;5-ø t;! v;*v:
+      h;ø t;!k;*o;*  h;ø t;!k;*o;*  h;ø t;!k;*o;*  h;ø t;!k;*o;*
+      e;
+      1 w;[$0>][1-\e;*\]#%
+      l;e: i;1+i:
     ]#
-    o;v;~& $p: v;|v: d;1+d:
-  ]#
-  p;0=[2c:]?
-  m;d;*m:
-  n;14*[$0=~][1-\%]#%
+    { the search: s frontier, v visited, h steps }
+    v;s: 0h:
+    [s;u;&0= s;0=~ &][
+      0o: 0l:
+      [4l;>][
+        s;k: 0i:
+        [n;i;>][
+          n;6*1- i;6*- l;- ø k;& w:
+          n;6*1- i;6*- 5 l;2/- - ø j:
+          k;w;- l;1&[w;j;*]? l;1&0=[w;j;/]? | k:
+          i;1+i:
+        ]#
+        o;k;|o: l;1+l:
+      ]#
+      o;v;~& $s: v;|v: h;1+h:
+    ]#
+    s;0=[2c:]?
+    m;h;*m:
+    n;12*3+[$0>][1-\%]#%
+  ]?
+
+  g;~[
+    { per robot: local masks as digit 0 (times o) and as digit 1 (stretched, times k) of a pair }
+    1 r;[$0>][1-\e;*\]#% 1- e;1-/o:
+    e;1-k: 0i:
+    [n;i;>][
+      n;6*2+ i;4*+ h:
+      h;ø o;*  h;ø o;*  h;ø o;*  h;ø o;*  h;ø o;*
+      h;5+ø t;!k;*  h;5+ø t;!k;*  h;5+ø t;!k;*  h;5+ø t;!k;*  h;5+ø t;!k;*
+      i;1+i:
+    ]#
+    n;16*3+a:
+
+    { r: one step of the backward pair search on v (pair i j) }
+    [ 0s: 0o:
+      [4o;>][
+        v;
+        n;6*3+ j;10*+ 5+ o;+ a;\-ø
+        o;1>[n;6*1+ a;1+\-ø]? o;1>~[n;6*2+ a;1+\-ø]?
+        p;!
+        n;6*3+ i;10*+ o;+ a;\-ø
+        o;1>[2]? o;1>~[n;6* a;1+\-ø]?
+        p;!
+        s;|s: o;1+o:
+      ]#
+      v;s;|v:
+    ]r:
+
+    { L: the most steps any pair needs before its ball stops growing }
+    0l: 0i:
+    [n;1-i;>][
+      i;1+j:
+      [n;j;>][
+        n;6*3+ i;10*+ 4+ a;1-\-ø  n;6*3+ j;10*+ 9+ a;\-ø  & v:
+        0k: [v;w: r;! v;w;=~][k;1+k:]#
+        k;l;>[k;l:]?
+        j;1+j:
+      ]#
+      i;1+i:
+    ]#
+    { the balls }
+    0i:
+    [n;1-i;>][
+      i;1+j:
+      [n;j;>][
+        n;6*3+ i;10*+ 4+ a;1-\-ø  n;6*3+ j;10*+ 9+ a;\-ø  & v:
+        0k: [k;l;>~][ v; a;1+a: r;! k;1+k: ]#
+        j;1+j:
+      ]#
+      i;1+i:
+    ]#
+    { the start state, then IDA* with q = 0, 1, 2, ... }
+    0i:
+    [n;i;>][ i;6*5+ a;1-\-ø $t;! a;2+a: i;1+i: ]#
+    0h: 0u: 0q:
+    [u;0=][ d;! u;0=[q;1+q:]? ]#
+    m;q;*m:
+    a;[$0>][1-\%]#%
+  ]?
   z;!
 ]f:
 

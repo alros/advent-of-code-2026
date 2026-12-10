@@ -70,7 +70,7 @@ def solvable(reg):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     ref2 = __import__('reference-part2')
     try:
-        ref2.solve_region(reg)
+        ref2.search(ref2.robots_tables(reg))
         return True
     except SystemExit:
         return False

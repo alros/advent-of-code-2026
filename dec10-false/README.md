@@ -23,11 +23,12 @@ operators, `[...]` lambdas run with `!`, `cond[then]?` and `[cond][body]#`, 26 v
   checked against the reference, and the error reports (~1 min).
 - `check-exhaustive-part1.sh` — 72 small multi-robot mazes: exhaustive search = assignment =
   FALSE.
-- `reference-part2.py` — Python reference for part 2: BFS over the tuple of robot positions
-  (`--path` prints each region's shortest sequence and the number of states).
+- `reference-part2.py` — Python reference for part 2: BFS over the tuple of robot positions,
+  pruned by the pair bound (`--plain`: unpruned; `--path`: print each region's sequence).
 - `examples-part2/`, `test-part2.sh` — the example (also as CRLF and without the final newline),
-  42 random inputs checked against the reference (most with several robots and always
-  solvable), and the error reports (~1 min).
+  45 random solvable inputs with up to 4 robots per region checked against the reference, and
+  the error reports. Every case runs twice: as is, and with the breadth-first threshold set to 0
+  so that every region of 3+ robots takes the IDA* path.
 
 ## Part 1
 
@@ -63,46 +64,53 @@ no row longer than the first.
 
 The example gives 48384. On a 141×141 maze, or on 200 regions of 13×25, it takes ~3.5 s.
 
+
 ## Part 2
 
-All robots now follow one instruction sequence, and a robot facing a wall stays put. So the
-answer is the length of the shortest word that brings every robot onto a shelter *at the same
-time*: a BFS over the robots' **joint** state. Robots may also leave a shelter again, as the
-middle robot of the example does. The example gives 21, 16 and 34, so 11424.
+All robots of a region now follow one instruction sequence, and a robot facing a wall stays put.
+So the answer is the length of the shortest word that brings every robot onto a shelter *at
+the same time*: a shortest path in the graph of the robots' **joint** state. Robots may also
+leave a shelter again, as the middle robot of the example does. The example gives 21, 16 and
+34, so 11424. Each region is split into separate tree mazes with one robot and one shelter
+each, so robots never meet.
 
-**One bit per joint state.** Each robot moves only inside its own maze, so it gets that maze's
-bounding box: `h_i` rows of `w_i` tiles, `R_i = h_i·w_i` local positions. The joint state
-"robot *i* at local position `l_i`, for every *i*" is bit `Σ l_i·D_i` with
-`D_i = R_0·…·R_(i-1)`. A whole set of joint states, such as a BFS frontier, is then a single
-integer of `R_0·…·R_(k-1)` bits, and one instruction applied to that set is a few big-integer
-operations per robot:
+**Why plain BFS is not enough.** The joint space is the product of the maze sizes. That is
+17¹² ≈ 6·10¹⁴ for the 12-robot region of the input, where the states reached from the start
+almost double at every step (53 million by step 22).
 
-```
-A = F & J[i][dir]                 states where robot i has a free tile in that direction
-F = (F - A) | A·2^(step·D_i)      move them (step ±1 or ±w_i: multiply or divide by a power of 2)
-```
+**Lower bound from pairs.** For every pair of robots, compute the exact answer for just those
+two, from every pair of positions: a backward BFS from the goal over at most 31² pair states. A
+sequence that solves all robots solves every pair, so `h = max over pairs` never overestimates,
+and it is tight: 25/27, 18/23, 29/36, 92/94 and 521/521 (bound/answer) on the input.
 
-It has to be `|`, not `+`: when a robot pressed against a wall is caught up, two states merge.
-A BFS level is four such sweeps (U, D, L, R), then `frontier = new & ~visited`. The program
-stops when `frontier & goal ≠ 0`, where `goal` is the AND of each robot's shelter mask spread
-over the joint space.
+**The program is a hybrid.**
 
-**Building the masks.** Per robot: flood-fill its maze, `X = (X | X·2 | X/2 | X·q | X/q) & g`
-until it stops changing; find the box; and cut the box's bits out of the global masks
-"can move up/down/left/right" (`g & g·q`, `g & g/q`, `g & g·2`, `g & g/2`), the shelters and the
-start. Then each local mask `m` is spread into joint space without any loop over states. First
-stretch bit `l` to bit `l·D_i`. Then multiply by `2^D_i − 1`, which fills every value of the
-lower digits, and by `(2^Dk − 1)/(2^D_(i+1) − 1)`, which repeats the block for every value of
-the higher digits.
-
-**Where the tables live.** With *k* robots, 26 variables are not enough, so the per-robot
-records stay on the stack: 8 local values from the first pass, then 6 joint values (the four
-direction masks, `2^D_i` and `2^(w_i·D_i)`). Nothing else is on the stack while they are in use,
-so each one is read with `ø` at a depth worked out from the robot number. The region's stack
-is dropped at the end.
+- *Few robots* (at most 2, or a joint space of at most 2²⁴ bits; the example and input regions
+  0, 3, 4): breadth-first search a whole level at a time on bits. Every robot gets a box of the
+  same size (`R = u·w` local positions). The joint state "robot *i* at `l_i`" is bit
+  `Σ l_i·R^i`, so a set of states is one integer, and an instruction is, per robot,
+  `A = F & J_i;  F = (F − A) | A·2^(step·R^i)`. It is `|`, not `+`: two states merge when a
+  robot pressed against a wall is caught up. Each local mask is spread into joint space
+  without a loop over states: stretch bit `l` to bit `l·R^i`, then multiply by `2^(R^i) − 1`
+  (every value of the lower digits) and by `(2^(R^k) − 1)/(2^(R^(i+1)) − 1)` (the higher ones).
+- *Many robots* (input regions 1 and 2): **IDA\***, a depth-first search with a budget `B`,
+  cut wherever `depth + h > B`, with `B = 0, 1, 2, …` until a solution appears.
+  - The pair answers live on bits too. A pair's states are the `R²` bits `l_i + R·l_j`, and the
+    backward search uses the preimage of a move, `((X op M) & C) | (X & ~C)`. It keeps the
+    balls `Ball(r)` (pair states at most `r` steps from done) for `r = 0..L`, where `L` is the
+    largest radius at which any pair's ball stops growing.
+  - The search carries `P_i = 2^l_i` and `S_i = 2^(R·l_i)` for each robot, so the bit of pair
+    (i, j) is `P_i·S_j`. A state at depth `d` survives iff every pair's bit lies in
+    `Ball(min(B − d, L))`, one AND per pair. A move is a multiply or divide, if the robot's
+    can-move mask allows it. Moves that change nothing are skipped.
+  - With *k* robots, 26 variables are not enough, so everything lives on the stack. Bottom to
+    top: 6 local masks per robot, 3 constants, 10 pair-ready masks per robot, `L+1` balls per
+    pair, then per search level the state (`P_i S_i` for every robot) and the direction counter.
+    Variable `a` tracks the stack height, and every entry is read with `ø` at a computed depth.
+    The recursion keeps nothing else on the stack.
 
 The program reports two robots in one maze as an error (the puzzle doesn't say what a
-collision does), and also a region that can never be solved. The example takes 0.4 s, and
-40 random 7×25 regions with 3 robots each take 1.4 s. The cost follows the size of the joint
-space: 2 regions with 5 robots each (10 million reachable states) take 4 minutes, against
-53 s for the Python reference.
+collision does), and also a region the breadth-first path can never solve.
+
+On the input it takes ~2 minutes: 3 s, 16 s, 61 s (5 robots, ~146k IDA\* nodes), 19 s and 30 s
+per region. `reference-part2.py` (the same pair bound, with a pruned BFS) takes 1.4 s.
