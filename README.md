@@ -1,7 +1,7 @@
 # 🎄 Advent of Code 2026 🎄
 
-![Stars](https://img.shields.io/badge/stars%20⭐-18-yellow)
-![Days Completed](https://img.shields.io/badge/days%20completed-9-green)
+![Stars](https://img.shields.io/badge/stars%20⭐-20-yellow)
+![Days Completed](https://img.shields.io/badge/days%20completed-10-green)
 ![Days Partially Completed](https://img.shields.io/badge/days%20partially%20completed-0-silver)
 
 I’ve been doing [Advent of Code](https://adventofcode.com) for fun for many years (for example, in [2022](https://github.com/alros/advent-of-code-2022), [2023](https://github.com/alros/advent-of-code-2023), and [2024](https://github.com/alros/advent-of-code-2024)). This year, I decided to try something different: solving it with esoteric languages and AI.
@@ -21,6 +21,7 @@ In case that wasn’t clear, I have no idea how to program in the languages used
 - December 7th [in Piet](#december-7th).
 - December 8th [in Funciton](#december-8th).
 - December 9th [in Intercal](#december-9th).
+- December 10th [in FALSE](#december-10th).
 
 ## December 1st
 
@@ -176,3 +177,23 @@ It looks like this
 Bonus: this is the solution of part 2, represented as a GIF
 
 ![day 9th](./dec09-intercal/part2.gif)
+
+## December 10th
+
+Implemented in [FALSE](https://strlen.com/false-language/) -> [solution](./dec10-false).
+
+In the creator's own words:
+
+> I designed this language in ‘93 with two particular objectives: confusing everyone with an obfuscated syntax, and designing an as powerful language as possible with a tiny implementation
+
+For this particular exercise, Claude implemented a FALSE interpreter, but the obfuscated syntax is still there:
+
+```false
+{ d: ( parent P -- bal )  search the subtree at P, return robots - shelters in it }
+[ v;1ø|v:
+  $r;&0=~ 1ø s;&0=~ -            { -1 for a robot, +1 for a shelter }
+  1ø2*x;! 1ø2/x;! 1øq;*x;! 1øq;/x;!
+  $$0>~[_]? t;+t:                { the edge to the parent is crossed |bal| times }
+  \%\%
+]d:
+```
