@@ -93,7 +93,7 @@ after the first line (the example goes 1 → 2 → 2 → 4 → 3 → 6 → 6 →
 
 **Performance.** The first working version had one token per unit and part 1's unary columns:
 the 50-line test took 2.4 M steps. One token per digit plus signed-digit columns cut the steps
-~3×, and a trie of left-hand sides in `thue.py` (instead of a 2,500-way regex or first-character
-buckets) made each step much cheaper. The example takes 0.07 s; random 1,000-line programs with
+~3×, and a trie of left-hand sides in `thue.py` (instead of one big regex alternation, then
+first-character buckets) made each step much cheaper. The example takes 0.07 s; random 1,000-line programs with
 ~250 solutions take ~3 min.
 
