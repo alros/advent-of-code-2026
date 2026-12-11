@@ -1,7 +1,7 @@
 # 🎄 Advent of Code 2026 🎄
 
-![Stars](https://img.shields.io/badge/stars%20⭐-20-yellow)
-![Days Completed](https://img.shields.io/badge/days%20completed-10-green)
+![Stars](https://img.shields.io/badge/stars%20⭐-22-yellow)
+![Days Completed](https://img.shields.io/badge/days%20completed-11-green)
 ![Days Partially Completed](https://img.shields.io/badge/days%20partially%20completed-0-silver)
 
 I’ve been doing [Advent of Code](https://adventofcode.com) for fun for many years (for example, in [2022](https://github.com/alros/advent-of-code-2022), [2023](https://github.com/alros/advent-of-code-2023), and [2024](https://github.com/alros/advent-of-code-2024)). This year, I decided to try something different: solving it with esoteric languages and AI.
@@ -22,6 +22,7 @@ In case that wasn’t clear, I have no idea how to program in the languages used
 - December 8th [in Funciton](#december-8th).
 - December 9th [in Intercal](#december-9th).
 - December 10th [in FALSE](#december-10th).
+- December 11th [in Thue](#december-11th).
 
 ## December 1st
 
@@ -196,4 +197,44 @@ For this particular exercise, Claude implemented a FALSE interpreter, but the ob
   $$0>~[_]? t;+t:                { the edge to the parent is crossed |bal| times }
   \%\%
 ]d:
+```
+
+## December 11th
+
+Implemented in [Thue](https://esolangs.org/wiki/Thue) -> [solution](./dec11-thue).
+
+Programming in Thue means writing replacement rules in the form `<original string>::=<replacement string>`, then iterating over the applicable rules until no other rule can be applied. It's quite interesting (if you like this kind of things, obviously).
+
+This snippet performs a binary increment:
+```thue
+1_::=1++
+0_::=1
+01++::=10
+11++::=1++0
+_0::=_
+_1++::=10
+::=
+_1111111111_
+```
+
+The processing starts from the last line that works as input
+```
+0: _1111111111_    [1_::=1++]
+1: _1111111111++   [11++::=1++0]
+2: _111111111++0   [11++::=1++0]
+3: _11111111++00   [11++::=1++0]
+4: _1111111++000   [11++::=1++0]
+5: _111111++0000   [11++::=1++0]
+6: _11111++00000   [11++::=1++0]
+7: _1111++000000   [11++::=1++0]
+8: _111++0000000   [11++::=1++0]
+9: _11++00000000   [11++::=1++0]
+10: _1++000000000  [_1++::=10]
+halted after 11 steps, final state '10000000000'
+```
+
+The output above is the debug function built-in in the interpreter that Claude built for the challenge
+
+```sh
+python3 thue.py -t < file.t
 ```
