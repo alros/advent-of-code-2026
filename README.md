@@ -205,7 +205,7 @@ Implemented in [Thue](https://esolangs.org/wiki/Thue) -> [solution](./dec11-thue
 
 Programming in Thue means writing replacement rules in the form `<original string>::=<replacement string>`, then iterating over the applicable rules until no other rule can be applied. It's quite interesting (if you like this kind of things, obviously).
 
-This snippet performs a binary increment:
+This "simple" example snippet performs a binary increment:
 ```thue
 1_::=1++
 0_::=1
@@ -236,5 +236,5 @@ halted after 11 steps, final state '10000000000'
 The output above is the debug function built-in in the interpreter that Claude built for the challenge
 
 ```sh
-python3 thue.py -t < file.t
+python3 thue.py -t file.t
 ```
