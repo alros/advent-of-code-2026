@@ -11,7 +11,9 @@ optionally guarded by `if acc < Y` / `if acc > Y`.
 
 - `solution-part1.t` — the Thue program. Input on stdin: the starting value of `acc` on the first
   line, then one instruction per line (an empty line or end of input stops the program).
-- `solution-part1.sh [input-file]` — runs it on `input.txt` (default) or the given file.
+- `solution-part1.sh [input-file [start-value]]` — runs it on `input.txt` (default) or the given
+  file. With `start-value` the file holds only the instructions (e.g. `./solution-part1.sh input.txt
+  2026`); without it, the first line of the file is the start value.
 - `gen-solution-part1.py` — generates `solution-part1.t` (771 rules, mostly tables: digit
   emission, carries, tokens passing every symbol). The design is documented in its docstring,
   since Thue has no comments.
