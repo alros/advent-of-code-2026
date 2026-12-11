@@ -59,51 +59,52 @@ class Machine:
 
     def run(self, s, mode='leftmost', seed=None, trace=False, maxsteps=None):
         steps = 0
-        if mode == 'leftmost':
-            # rules indexed by their first character, in program order
-            index = {}
-            for k, (l, _) in enumerate(self.rules):
-                index.setdefault(l[0], []).append((k, l))
-            back = max(len(l) for l, _ in self.rules) - 1
-            start = 0
-            while True:
+        # trie of the left-hand sides; a node's None key lists the rules ending there
+        trie = {}
+        for k, (l, _) in enumerate(self.rules):
+            node = trie
+            for ch in l:
+                node = node.setdefault(ch, {})
+            node.setdefault(None, []).append(k)
+
+        def matches_at(s, pos):
+            node, i, n = trie, pos, len(s)
+            while i < n:
+                node = node.get(s[i])
+                if node is None:
+                    return
+                i += 1
+                yield from node.get(None, ())
+
+        rnd = random.Random(seed)
+        back = max(len(l) for l, _ in self.rules) - 1
+        start = 0
+        while True:
+            if mode == 'leftmost':
                 found = None
                 for pos in range(start, len(s)):
-                    for k, l in index.get(s[pos], ()):
-                        if s.startswith(l, pos):
-                            found = k
-                            break
+                    found = min(matches_at(s, pos), default=None)
                     if found is not None:
                         break
                 if found is None:
                     break
                 k = found
-                if trace:
-                    print(f'{steps}: {s}   [{self.rules[k][0]}::={self.rules[k][1]}]', file=sys.stderr)
-                s, _ = self.apply(s, k, pos)
-                start = max(0, pos - back)
-                steps += 1
-                if maxsteps and steps >= maxsteps:
-                    raise RuntimeError('step limit reached')
-        else:
-            rnd = random.Random(seed)
-            while True:
-                cand = [k for k, (l, _) in enumerate(self.rules) if l in s]
-                if not cand:
+            else:
+                allm = [(k, pos) for pos in range(len(s)) for k in matches_at(s, pos)]
+                if not allm:
                     break
-                if mode == 'random':
-                    k = rnd.choice(cand)
-                    lhs = self.rules[k][0]
-                    occ = [i for i in range(len(s) - len(lhs) + 1) if s.startswith(lhs, i)]
-                    pos = rnd.choice(occ)
-                else:  # rightmost
-                    k, pos = max(((k, s.rfind(self.rules[k][0])) for k in cand), key=lambda t: (t[1], -t[0]))
-                if trace:
-                    print(f'{steps}: {s}   [{self.rules[k][0]}::={self.rules[k][1]}]', file=sys.stderr)
-                s, _ = self.apply(s, k, pos)
-                steps += 1
-                if maxsteps and steps >= maxsteps:
-                    raise RuntimeError('step limit reached')
+                if mode == 'random':          # a random applicable rule, a random occurrence
+                    k = rnd.choice(sorted({k for k, _ in allm}))
+                    pos = rnd.choice([p for kk, p in allm if kk == k])
+                else:                         # rightmost
+                    k, pos = max(allm, key=lambda t: (t[1], -t[0]))
+            if trace:
+                print(f'{steps}: {s}   [{self.rules[k][0]}::={self.rules[k][1]}]', file=sys.stderr)
+            s, _ = self.apply(s, k, pos)
+            start = max(0, pos - back)
+            steps += 1
+            if maxsteps and steps >= maxsteps:
+                raise RuntimeError('step limit reached')
         self.out.flush()
         return s, steps
 
