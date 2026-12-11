@@ -2,7 +2,8 @@
 # Tests for solution-part2.t: the example (also as CRLF / without the final newline), edge cases,
 # random programs checked against reference-part2.py (whose backwards search is itself checked
 # by brute force on a few), and programs run with the classic random rule order (-m random,
-# several seeds) and with -m rightmost.  ~1 min.
+# several seeds) and with -m rightmost; then the C interpreter (thue.c, used by
+# solution-part2.sh) on the same edge cases and on larger programs.  ~3-4 min.
 cd "$(dirname "$0")" || exit 1
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"' EXIT
@@ -22,10 +23,12 @@ for f in examples-part2/*.txt; do
     for s in 1 2 3; do check "$f random order seed=$s" "$(run "$f" "-m random -s $s")" "$want"; done
     check "$f rightmost" "$(run "$f" "-m rightmost")" "$want"
 done
+cc -O2 -o thue thue.c || exit 1
 edge() { # want lines...
     want=$1; shift
     printf '%s\n' "$@" > "$tmp/e.txt"
     check "edge $*" "$(run "$tmp/e.txt")" "$want"
+    check "edge $* (C)" "$(./thue solution-part2.t < "$tmp/e.txt")" "$want"
     check "edge $* (reference)" "$(python3 reference-part2.py < "$tmp/e.txt")" "$want"
     check "edge $* (random order)" "$(run "$tmp/e.txt" "-m random -s 5")" "$want"
 }
@@ -69,5 +72,12 @@ for cfg in "41 5 2" "42 10 3" "43 20 3" "44 30 4" "45 15 2 far"; do
     check "random order $seed" "$(run "$tmp/in.txt" "-m random -s $seed")" "$want"
     check "rightmost $seed" "$(run "$tmp/in.txt" "-m rightmost")" "$want"
 done
+for cfg in "51 200 6" "52 400 10" "55 300 14 far"; do
+    set -- $cfg
+    python3 gen-part2.py "$1" "$2" "$3" $4 > "$tmp/in.txt"
+    check "C random $cfg" "$(./thue solution-part2.t < "$tmp/in.txt")" "$(python3 reference-part2.py < "$tmp/in.txt")"
+done
+tail -n +2 examples-part2/example1-40.txt > "$tmp/lines.txt"
+check "solution-part2.sh with target" "$(./solution-part2.sh "$tmp/lines.txt" 2026)" 40
 echo "passed $pass, failed $fail"
 [ $fail -eq 0 ]
