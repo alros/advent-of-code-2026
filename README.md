@@ -244,6 +244,10 @@ Implemented in [C](https://en.wikipedia.org/wiki/C_(programming_language)), whic
 
 The original idea was to solve this day in [JollyScript](https://esolangs.org/wiki/JollyScript), which is an esolang with a festive theme, but the language is too limited to implement such a complex solution. So I did it in [obfuscated C with a source arranged to look like a Christmas tree](./dec12-c/solution-part1.c).
 
+What the solution looks like with 1 recursive loop (the actual map with all the recursion loops would be 6·10¹²x6·10¹² pixel).
+
+![solution](./dec12-c/animation.gif)
+
 ## December 12th in Chef
 
 Implemented in [Chef](https://esolangs.org/wiki/Chef), and the program looks like a cooking recipe for Christmas (sort of!) -> [solution](./dec12-chef).
