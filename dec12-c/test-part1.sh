@@ -38,10 +38,27 @@ for cfg in "101 6 2 7 30" "102 1 3 3 20" "103 8 2 6 35" "104 3 4 2 25" "105 5 3 
     k=3; [ "$3" = 2 ] && k=5
     check "random $cfg K=$k" "$(./solution-part1 $k < "$tmp/in.txt")" "$(python3 reference-part1.py "$tmp/in.txt" -k $k)"
 done
-# larger depths (K=7: up to 10935 cells a side): tree vs readable version
+# larger depths: tree vs readable version (K=7 here is 10935 cells a side), and vs the plain dense
+# algorithm of the first version (every border cell kept: exact but slow) at K=6
+cc -O2 -w -o "$tmp/dense" dense-part1.c || exit 1
 for seed in 201 202 203 204 205 206; do
     python3 gen-part1.py $seed 4 3 5 30 > "$tmp/in.txt"
     check "deep $seed" "$(./solution-part1 7 < "$tmp/in.txt")" "$(./plain-part1 7 < "$tmp/in.txt")"
+    check "dense $seed" "$(./solution-part1 6 < "$tmp/in.txt")" "$("$tmp/dense" 6 < "$tmp/in.txt")"
 done
+# mazes like the real input's tiles (trees, one opening per side): brute force at K=2, dense
+# algorithm at K=4.  (Random letter maps keep every border opening of a block alive, so these blow
+# up after K~5; the real input keeps at most 4 live ports per block at every level.)
+for cfg in "301 6 5 7 maze" "302 10 7 9 maze" "303 3 3 11 maze"; do
+    python3 gen-part1.py $cfg > "$tmp/in.txt"
+    check "maze $cfg K=2" "$(./solution-part1 2 < "$tmp/in.txt")" "$(python3 reference-part1.py "$tmp/in.txt" -k 2)"
+    check "maze $cfg K=4" "$(./solution-part1 4 < "$tmp/in.txt")" "$("$tmp/dense" 4 < "$tmp/in.txt")"
+done
+# the real input, if present: brute force at K=1, dense algorithm at K<=3, readable version at K=9
+if [ -f input.txt ]; then
+    check "input K=1" "$(./solution-part1 1 < input.txt)" "$(python3 reference-part1.py input.txt -k 1)"
+    for k in 0 2 3; do check "input K=$k" "$(./solution-part1 $k < input.txt)" "$("$tmp/dense" $k < input.txt)"; done
+    check "input" "$(./solution-part1 < input.txt)" "$(./plain-part1 < input.txt)"
+fi
 echo "passed $pass, failed $fail"
 [ $fail -eq 0 ]

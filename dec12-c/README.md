@@ -13,25 +13,35 @@ on the left edge to any space on the right edge.
   the puzzle is `K=1`).
 - `solution-part1.sh [input-file [K]]` — compiles the tree on first use and runs it on `input.txt`
   (default) or the given file.
-- `plain-part1.c` — the same algorithm, readable and commented.
+- `plain-part1.c` — the same algorithm, readable and commented (`plain-part1 K -v` prints the size
+  of the graphs at every level).
+- `dense-part1.c` — the first, simpler version (every open border cell kept, no pruning): exact
+  but its memory grows with the side of the map, so it is only an independent check for small K.
 - `compact-part1.c` — the code before shaping; `shape.py compact-part1.c > solution-part1.c`
   regenerates the tree (the tests check that it does).
 - `reference-part1.py [file] [-k K]` — brute force: really expands the map and runs a BFS (only
-  usable up to K≈4). `gen-part1.py SEED [LETTERS [N [M [WALL%]]]]` — random inputs, with maps of
-  any size and openings anywhere on the border.
+  usable up to K≈4 on the example, K=1 on the real input). `gen-part1.py SEED [LETTERS [N [M
+  [WALL%|maze]]]]` — random inputs: maps of any size with openings anywhere on the border, or
+  random perfect mazes with one opening per side like the real input.
 - `test-part1.sh` — the example (also CRLF / no final newline), the example at K=0..4 and 80
-  random inputs against the brute force, 6 random inputs at K=7 against `plain-part1.c`, and a
-  check that the tree is up to date with `compact-part1.c` (260 checks, ~3 min).
+  random inputs against the brute force, random inputs and mazes against the dense version, the
+  tree against `plain-part1.c` at K=7, the real `input.txt` if present (brute force at K=1, dense
+  at K≤3, readable version at K=9), and a check that the tree is up to date with
+  `compact-part1.c` (277 checks, ~3 min).
 
 ## How it works
 
-The final map is 5^9 = 1,953,125 cells a side (3.8 trillion cells), so no BFS. But a block of the
-map — "letter c expanded k times" — can only be entered and left through its open border cells.
-Each block is summarised as a small weighted graph: its open border cells ("ports") plus the
-junctions of its corridors, with every corridor contracted into one weighted edge, dead ends and
-closed loops dropped. Level 0 is the wall map of a letter; a block of level k+1 is 25 copies of
-level-k graphs glued along matching ports (edges of weight 1) and contracted again. The top block
-is not contracted: a multi-source Dijkstra runs from its left ports to its right ports.
+The real input has 36 rooms of 19×19: the final map is 19^10 ≈ 6·10^12 cells a side, so no BFS.
+But a block of the map — "letter c expanded k times" — can only be entered and left through its
+open border cells. Each block is summarised as a small weighted graph: its open border cells
+("ports") plus the junctions of its corridors. Dead ends are pruned repeatedly, every corridor is
+contracted into one weighted edge, and any piece of the block that touches its border only once is
+dropped with its port (a shortest path would have to leave where it came in), so ports are kept
+as a sparse sorted list. Level 0 is the wall map of a letter; a block of level k+1 is n×n copies of
+level-k graphs glued along ports with the same offset (edges of weight 1) and contracted again. A
+multi-source Dijkstra then crosses the top block from its left ports to its right ports.
 
-On the example this takes 0.4 s (~1 GB: the top level still has ~40 million nodes). Maps with many
-junctions shrink much less: a random map with 30% walls at the same depth needs ~15 GB.
+On the real input every block keeps at most 4 live ports and the whole level has 102 nodes, so it
+runs in 0.01 s (the answer is ~7.4·10^14, hence 64-bit offsets and distances). That is a property
+of the input: with random letter maps, every border opening of a block stays alive and the graphs
+grow ~n² per level (fine for the tests up to K≈7, hopeless at K=9).
