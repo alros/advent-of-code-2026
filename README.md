@@ -22,7 +22,7 @@ In case that wasn’t clear, I have no idea how to program in the languages used
 - December 9th [in INTERCAL](#december-9th).
 - December 10th [in FALSE](#december-10th).
 - December 11th [in Thue](#december-11th).
-- December 12th [in C)](#december-12th-in-c), but obfuscates as a Christmas tree 🎄, and also in [Chef](#december-12th-in-chef)
+- December 12th [in C](#december-12th-in-c), but obfuscated as a Christmas tree 🎄, and also in [Chef](#december-12th-in-chef)
 
 ## December 1st
 
@@ -242,8 +242,7 @@ python3 thue.py -t file.t
 
 Implemented in [C](https://en.wikipedia.org/wiki/C_(programming_language)), which is NOT an esolang, but the solution is equally unreadable -> [solution](./dec12-c).
 
-The original idea was to solve this day in [JollyScript](https://esolangs.org/wiki/JollyScript) that is an esolang with a festive theme, but the language is too limited to implement such a complex solution. So I did it in [obfuscated C with a source arranged to look like a Christmas tree](./dec12-c/solution-part1.c).
-
+The original idea was to solve this day in [JollyScript](https://esolangs.org/wiki/JollyScript), which is an esolang with a festive theme, but the language is too limited to implement such a complex solution. So I did it in [obfuscated C with a source arranged to look like a Christmas tree](./dec12-c/solution-part1.c).
 
 ## December 12th in Chef
 
