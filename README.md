@@ -1,8 +1,7 @@
 # 🎄 Advent of Code 2026 🎄
 
-![Stars](https://img.shields.io/badge/stars%20⭐-22/22-yellow)
-![Days Completed](https://img.shields.io/badge/days%20completed-11/11-green)
-![Days Partially Completed](https://img.shields.io/badge/days%20partially%20completed-0-silver)
+![Stars](https://img.shields.io/badge/stars%20⭐-24/24-yellow)
+![Days Completed](https://img.shields.io/badge/days%20completed-12/12-green)
 
 I’ve been doing [Advent of Code](https://adventofcode.com) for fun for many years (for example, in [2022](https://github.com/alros/advent-of-code-2022), [2023](https://github.com/alros/advent-of-code-2023), and [2024](https://github.com/alros/advent-of-code-2024)). This year, I decided to try something different: solving it with esoteric languages and AI.
 
@@ -23,6 +22,7 @@ In case that wasn’t clear, I have no idea how to program in the languages used
 - December 9th [in Intercal](#december-9th).
 - December 10th [in FALSE](#december-10th).
 - December 11th [in Thue](#december-11th).
+- December 12th [in C)](#december-12th-in-c), but obfuscates as a Christmas tree 🎄, and also in [Chef](#december-12th-in-chef)
 
 ## December 1st
 
@@ -237,4 +237,23 @@ The output above is the debug function built-in in the interpreter that Claude b
 
 ```sh
 python3 thue.py -t file.t
+```
+
+## December 12th in C
+
+Implemented in [C](https://en.wikipedia.org/wiki/C_(programming_language)), which is NOT an esolang, but the solution is equally unreadable -> [solution](./dec12-c).
+
+The original idea was to solve this day in [JollyScript](https://esolangs.org/wiki/JollyScript) that is an esolang with a festive theme, but the language is too limited to implement such a complex solution. So I did it in [obfuscated C with a source arranged to look like a Christmas tree](./dec12-c/solution-part1.c).
+
+
+## December 12th in Chef
+
+Implemented in [Chef](https://esolangs.org/wiki/Chef), and the program looks like a cooking recipe for Christmas (sort of!) -> [solution](./dec12-chef).
+
+```chef
+Put turkey into the 9th mixing bowl.
+Fold goose into the 9th mixing bowl.
+Roast the goose.
+Take roast ham from refrigerator.
+Put turkey into the 9th mixing bowl.
 ```
