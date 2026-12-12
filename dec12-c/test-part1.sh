@@ -60,5 +60,10 @@ if [ -f input.txt ]; then
     for k in 0 2 3; do check "input K=$k" "$(./solution-part1 $k < input.txt)" "$("$tmp/dense" $k < input.txt)"; done
     check "input" "$(./solution-part1 < input.txt)" "$(./plain-part1 < input.txt)"
 fi
+# the animation runs the same algorithm with cell paths: it checks its path and its answer against
+# the brute force itself (assertions), so it only has to run
+for k in 0 1 2; do
+    check "animation K=$k" "$(python3 animate-part1.py examples-part1/*.txt -k $k -o "$tmp/a.html" 2>&1 | grep -c answer)" 1
+done
 echo "passed $pass, failed $fail"
 [ $fail -eq 0 ]

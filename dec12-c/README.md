@@ -24,6 +24,13 @@ on the left edge to any space on the right edge.
   usable up to K≈4 on the example, K=1 on the real input). `gen-part1.py SEED [LETTERS [N [M
   [WALL%|maze]]]]` — random inputs: maps of any size with openings anywhere on the border, or
   random perfect mazes with one opening per side like the real input.
+- `animate-part1.py [file] [-k K] [-o out.html]` — writes `animation.html` (default: `input.txt`,
+  K=1), an animation of what the search explores, drawn on the final map. It runs the same
+  algorithm, but every contracted edge keeps its corridor of cells. The page starts from the map
+  (walls red, background white). Each step pops one node of the Dijkstra and paints gray the
+  corridors it relaxes. Dead ends and pruned pieces of blocks are never explored, so they stay white.
+  When a right port is reached, the shortest path turns dark red and the animation stops. Only
+  small K can be drawn (the side is m·n^K cells: 361 at K=1 on the real input, 6859 at K=2).
 - `test-part1.sh` — the example (also CRLF / no final newline), the example at K=0..4 and 80
   random inputs against the brute force, random inputs and mazes against the dense version, the
   tree against `plain-part1.c` at K=7, the real `input.txt` if present (brute force at K=1, dense
