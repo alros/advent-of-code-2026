@@ -19,15 +19,14 @@ In case that wasn’t clear, I have no idea how to program in the languages used
 - December 6th [in Whitespace](#december-6th).
 - December 7th [in Piet](#december-7th).
 - December 8th [in Funciton](#december-8th).
-- December 9th [in Intercal](#december-9th).
+- December 9th [in INTERCAL](#december-9th).
 - December 10th [in FALSE](#december-10th).
 - December 11th [in Thue](#december-11th).
-- December 12th [in C)](#december-12th-in-c), but obfuscates as a Christmas tree 🎄, and also in [Chef](#december-12th-in-chef)
+- December 12th [in C](#december-12th-in-c), but obfuscated as a Christmas tree 🎄, and also in [Chef](#december-12th-in-chef)
 
 ## December 1st
 
 Implemented in [Uiua](https://www.uiua.org/) -> [solution](./dec01-uiua).
-
 
 This is what the code looks like:
 ```uiua
@@ -60,7 +59,7 @@ Implemented in [Malbolge](https://esolangs.org/wiki/Malbolge) -> [solution](./de
 
 Malbolge may be the most difficult programming language in the world. Claude worked for about 24 hours, iterating multiple times on a code generator to find a possible solution that met all the language constraints (the worst was the memory limitation). Eventually, it worked.
 
-The [solution of part 1](./dec02-malbolge/solution-part1.mb) consists of 393 lines like these
+The [solution of part 1](./dec02-malbolge/solution-part1.mb) consists of 393 lines like these:
 
 ```malbolge
 bP&A@?>=<;:9876543210/.-,+*)('&%$T"!~}|;]yxwvutslUSRQ.yx+i)J9edFb4`_^]\yxwRQ)(TSRQ]m!G0KJIyxFvDa%_@?
@@ -130,7 +129,7 @@ Implemented in [Piet](https://esolangs.org/wiki/Piet) -> [solution](./dec07-piet
 
 Part 1 went well in a few minutes, but part 2 was messy. After a bit of troubleshooting, it turned out that I didn’t give the correct specs. In the end, it’s all solved!
 
-Piet code is a bitmap. The solution of December 07th is:
+Piet code is a bitmap. The solution of December 7th is:
 
 ![solution](./dec07-piet/solution-generic.png)
 
@@ -161,11 +160,11 @@ Programs in Funciton look a bit like circuit diagrams, for example:
 
 ## December 9th
 
-Implemented in [Intercal](https://en.wikipedia.org/wiki/INTERCAL) -> [solution](./dec09-intercal).
+Implemented in [INTERCAL](https://en.wikipedia.org/wiki/INTERCAL) -> [solution](./dec09-intercal).
 
-Intercal is an old (the oldest?) esolang and it's a parody of the languages of the '60s/'70s.
+INTERCAL is an old (the oldest?) esolang, and it’s a parody of the languages of the ’60s/’70s.
 
-It looks like this
+It looks like this:
 
 ```intercal
   DO ,1 <- #255
@@ -175,17 +174,17 @@ It looks like this
   DO ,1 SUB #46 <- #16
 ```
 
-Bonus: this is the solution of part 2, represented as a GIF
+Bonus: this is the solution of part 2, represented as a GIF:
 
-![day 9th](./dec09-intercal/part2.gif)
+![day 9](./dec09-intercal/part2.gif)
 
 ## December 10th
 
 Implemented in [FALSE](https://strlen.com/false-language/) -> [solution](./dec10-false).
 
-In the creator's own words:
+In the creator’s own words:
 
-> I designed this language in ‘93 with two particular objectives: confusing everyone with an obfuscated syntax, and designing an as powerful language as possible with a tiny implementation
+> I designed this language in ’93 with two particular objectives: confusing everyone with an obfuscated syntax, and designing an as powerful language as possible with a tiny implementation
 
 For this particular exercise, Claude implemented a FALSE interpreter, but the obfuscated syntax is still there:
 
@@ -203,7 +202,7 @@ For this particular exercise, Claude implemented a FALSE interpreter, but the ob
 
 Implemented in [Thue](https://esolangs.org/wiki/Thue) -> [solution](./dec11-thue).
 
-Programming in Thue means writing replacement rules in the form `<original string>::=<replacement string>`, then iterating over the applicable rules until no other rule can be applied. It's quite interesting (if you like this kind of things, obviously).
+Programming in Thue means writing replacement rules in the form `<original string>::=<replacement string>`, then iterating over the applicable rules until no other rule can be applied. It’s quite interesting (if you like this kind of thing, obviously).
 
 This "simple" example snippet performs a binary increment:
 ```thue
@@ -217,7 +216,7 @@ _1++::=10
 _1111111111_
 ```
 
-The processing starts from the last line that works as input
+The processing starts from the last line, which serves as the input:
 ```
 0: _1111111111_    [1_::=1++]
 1: _1111111111++   [11++::=1++0]
@@ -233,7 +232,7 @@ The processing starts from the last line that works as input
 halted after 11 steps, final state '10000000000'
 ```
 
-The output above is the debug function built-in in the interpreter that Claude built for the challenge
+The output above is the debug feature built into the interpreter that Claude wrote for the challenge:
 
 ```sh
 python3 thue.py -t file.t
@@ -243,8 +242,7 @@ python3 thue.py -t file.t
 
 Implemented in [C](https://en.wikipedia.org/wiki/C_(programming_language)), which is NOT an esolang, but the solution is equally unreadable -> [solution](./dec12-c).
 
-The original idea was to solve this day in [JollyScript](https://esolangs.org/wiki/JollyScript) that is an esolang with a festive theme, but the language is too limited to implement such a complex solution. So I did it in [obfuscated C with a source arranged to look like a Christmas tree](./dec12-c/solution-part1.c).
-
+The original idea was to solve this day in [JollyScript](https://esolangs.org/wiki/JollyScript), which is an esolang with a festive theme, but the language is too limited to implement such a complex solution. So I did it in [obfuscated C with a source arranged to look like a Christmas tree](./dec12-c/solution-part1.c).
 
 ## December 12th in Chef
 
