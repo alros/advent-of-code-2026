@@ -185,7 +185,7 @@ int main(int argc, char **argv) {
         if (!strncmp(line, "Room", 4)) {
             char *q = strchr(line, '"');
             id[(unsigned char)q[1]] = cur = L++;
-            if (first_room < 0) first_room = cur;
+            if (first_room < 0 || q[1] == 'T') first_room = cur;   /* room T, else the first */
             block = 0; inblock = 0;
         } else if (len) {
             if (!inblock) inblock = 1, row = 0, block++;

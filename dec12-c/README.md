@@ -4,13 +4,14 @@
 preprocessor lines, so every token is free to go wherever the outline wants it).
 
 The input is a list of rooms, each with a map of room letters and a map of walls (`#`) and spaces
-(`.`). The first room's map is expanded 8 times (every letter becomes that room's letter map), then
+(`.`). Room `T`'s map (the first room's, if there is no `T`) is expanded 8 times (every letter becomes that room's letter map), then
 every letter becomes its wall map, and the answer is the length of the shortest path from any space
 on the left edge to any space on the right edge.
 
 - `solution-part1.c` — the tree. Reads the input on stdin. Optional argument `K`: the number of
-  expansions of the first room's *letter* (default 9 = its map expanded 8 more times; example 5 of
-  the puzzle is `K=1`).
+  expansions of the *letter* `T` (default 9 = room T's map expanded 8 more times; example 5 of the
+  puzzle is `K=1`). The start is room `T`, wherever it is in the input; the first room only if
+  there is no `T`.
 - `solution-part1.sh [input-file [K]]` — compiles the tree on first use and runs it on `input.txt`
   (default) or the given file.
 - `plain-part1.c` — the same algorithm, readable and commented (`plain-part1 K -v` prints the size

@@ -39,7 +39,7 @@ def gen_maze():
     return [''.join(r) for r in g]
 
 
-letters = rng.sample('aAbBcCdDxX0123456789zZ', nl)
+letters = rng.sample('aAbBcCdDxX0123456789zZTt', nl)
 out = []
 for c in letters:
     out.append(f'Room "{c}":\n')

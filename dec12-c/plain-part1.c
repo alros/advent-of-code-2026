@@ -1,7 +1,7 @@
 /* Readable version of solution-part1.c (same algorithm, same output).
  *
- * usage: plain-part1 [K [-v]] < input   K = expansions of the first room's letter (default 9:
- *                                        the first room's map, expanded 8 more times)
+ * usage: plain-part1 [K [-v]] < input   K = expansions of the letter T (default 9: room T's map,
+ *                                        expanded 8 more times; the first room if there is no T)
  *                                        -v prints the size of the graphs of every level
  *
  * Every block "letter c expanded k times, then drawn with the second maps" is a square of
@@ -250,7 +250,7 @@ int main(int argc, char **argv) {
         if (!strncmp(line, "Room", 4)) {
             char *q = strchr(line, '"');
             id[(unsigned char)q[1]] = cur = L++;
-            if (first_room < 0) first_room = cur;
+            if (first_room < 0 || q[1] == 'T') first_room = cur;   /* room T, else the first */
             block = 0; inblock = 0;
         } else if (len) {
             if (!inblock) inblock = 1, row = 0, block++;

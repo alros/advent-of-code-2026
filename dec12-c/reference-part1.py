@@ -2,6 +2,7 @@
 """Brute-force reference for part 1: really expands the map and runs a BFS.
 
 usage: reference-part1.py [file] [-k EXPANSIONS] [--print]
+The initial map is room T (the first room if there is no T).
 Only usable for small EXPANSIONS (the grid side is n**(k+1) * m)."""
 import sys
 from collections import deque
@@ -37,7 +38,7 @@ def expand(grid, maps):
 def solve(rooms, order, k, show=False):
     first = {c: v[0] for c, v in rooms.items()}
     second = {c: v[1] for c, v in rooms.items()}
-    grid = [order[0]]
+    grid = ['T' if 'T' in rooms else order[0]]
     for _ in range(k):
         grid = expand(grid, first)
     grid = expand(grid, second)
